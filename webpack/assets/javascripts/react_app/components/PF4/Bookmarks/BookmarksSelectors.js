@@ -1,21 +1,9 @@
-import { selectAPIResponse } from '../../../redux/API/APISelectors';
+import { deprecate } from '../../../common/DeprecationService';
 
-const sortByName = (a, b) => {
-  if (a.name < b.name) {
-    return -1;
-  }
-  if (a.name > b.name) {
-    return 1;
-  }
-  // names must be equal
-  return 0;
-};
-const selectBookmarks = state => state.bookmarksPF4 || {};
-const selectBookmarksByController = (state, controller) =>
-  selectBookmarks(state)[controller] || {};
+deprecate(
+  'components/PF4/Bookmarks/BookmarksSelectors',
+  'components/PF/Bookmarks/BookmarksSelectors',
+  '5.5'
+);
 
-export const selectBookmarksResults = (store, key, controller) =>
-  [
-    ...(selectBookmarksByController(store, controller).results || []),
-    ...(selectAPIResponse(store, key).results || []),
-  ].sort(sortByName);
+export * from '../../PF/Bookmarks/BookmarksSelectors';

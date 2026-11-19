@@ -1,7 +1,7 @@
 import {
   DEFAULT_USER_COLUMNS,
   getColumnLabel,
-} from '../PF4/TableIndexPage/Table/helpers';
+} from '../PF/TableIndexPage/Table/helpers';
 
 const getCheckedStateForCategory = (category = { children: [] }) => {
   // return true if all children are checked

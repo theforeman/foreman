@@ -3,16 +3,15 @@ import PropTypes from 'prop-types';
 import { FormattedMessage } from 'react-intl';
 import { useDispatch, useSelector } from 'react-redux';
 import {
-  Modal,
   Button,
-  TextContent,
-  Text,
+  Content,
   Select,
   SelectOption,
   SelectList,
   SelectGroup,
   MenuToggle,
 } from '@patternfly/react-core';
+import { Modal } from '@patternfly/react-core/deprecated';
 import { addToast } from '../../../ToastsList/slice';
 import { translate as __ } from '../../../../common/I18n';
 import {
@@ -28,7 +27,11 @@ import {
   selectAPIStatus,
   selectAPIResponse,
 } from '../../../../redux/API/APISelectors';
-import { buildBulkRequestBody, bulkErrorToastParams } from '../helpers';
+import {
+  buildBulkRequestBody,
+  bulkErrorToastParams,
+  appendMenuToOpenModal,
+} from '../helpers';
 
 const BulkChangeOwnerModal = ({
   isOpen,
@@ -163,30 +166,30 @@ const BulkChangeOwnerModal = ({
       key="bulk-change-owner-modal"
       ouiaId="bulk-change-owner-modal"
     >
-      <TextContent>
-        <Text ouiaId="bulk-change-owner-options">
-          {selectAllHostsMode ? (
-            <FormattedMessage
-              id="bulk-change-owner-warning-message-all"
-              defaultMessage="Changing the owner will affect {boldCount} selected hosts. Some hosts may already have been associated with the selected owner."
-              values={{
-                boldCount: <strong>{__('All')}</strong>,
-              }}
-            />
-          ) : (
-            <FormattedMessage
-              id="bulk-change-owner-warning-message"
-              defaultMessage="Changing the owner will affect {boldCount} selected {count, plural, one {host} other {hosts}}. Some hosts may already have been associated with the selected owner."
-              values={{
-                count: selectedCount,
-                boldCount: <strong>{selectedCount}</strong>,
-              }}
-            />
-          )}
-        </Text>
-      </TextContent>
+      <Content component="p" ouiaId="bulk-change-owner-options">
+        {selectAllHostsMode ? (
+          <FormattedMessage
+            id="bulk-change-owner-warning-message-all"
+            defaultMessage="Changing the owner will affect {boldCount} selected hosts. Some hosts may already have been associated with the selected owner."
+            values={{
+              boldCount: <strong>{__('All')}</strong>,
+            }}
+          />
+        ) : (
+          <FormattedMessage
+            id="bulk-change-owner-warning-message"
+            defaultMessage="Changing the owner will affect {boldCount} selected {count, plural, one {host} other {hosts}}. Some hosts may already have been associated with the selected owner."
+            values={{
+              count: selectedCount,
+              boldCount: <strong>{selectedCount}</strong>,
+            }}
+          />
+        )}
+      </Content>
       {userStatus === STATUS.RESOLVED && usergroupStatus === STATUS.RESOLVED && (
         <Select
+          // inside the open modal's backdrop: not hidden by the modal, not clipped by it
+          popperProps={{ appendTo: appendMenuToOpenModal }}
           id="single-grouped-select"
           isOpen={ownerSelectOpen}
           selected={ownerId}

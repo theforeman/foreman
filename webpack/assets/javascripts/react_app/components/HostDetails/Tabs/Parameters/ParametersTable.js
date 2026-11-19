@@ -8,6 +8,7 @@ import {
   Button,
   Spinner,
   SearchInput,
+  PageSection,
 } from '@patternfly/react-core';
 import { translate as __ } from '../../../../common/I18n';
 import { ParametersTableRow } from './TableRow';
@@ -16,7 +17,7 @@ import Pagination from '../../../Pagination';
 import { useForemanSettings } from '../../../../Root/Context/ForemanContext';
 import './Parameters.scss';
 import { STATUS } from '../../../../constants';
-import { useTableSort } from '../../../PF4/Helpers/useTableSort';
+import { useTableSort } from '../../../PF/Helpers/useTableSort';
 
 export const ParametersTable = ({
   status,
@@ -73,10 +74,10 @@ export const ParametersTable = ({
     );
   };
   return (
-    <>
-      <Toolbar ouiaId="parameters-table-toolbar">
+    <PageSection hasBodyWrapper={false}>
+      <Toolbar ouiaId="parameters-table-toolbar" hasNoPadding>
         <ToolbarContent>
-          <ToolbarItem variant="search-filter">
+          <ToolbarItem>
             <SearchInput
               placeholder={__('Find by name')}
               value={search}
@@ -173,7 +174,7 @@ export const ParametersTable = ({
         page={page}
         perPage={perPage}
       />
-    </>
+    </PageSection>
   );
 };
 
