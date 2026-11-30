@@ -75,6 +75,29 @@ class EnforceUniquePermissionsTest < ActiveSupport::TestCase
       assert_equal "(organization_id ^ (#{organization.id}))", compute_filter.reload.taxonomy_search
     end
 
+    test 'does not copy the source filter search onto a newly created split filter' do
+      incorrect = PermissionRecord.find_by!(:name => 'view_compute_resources')
+      incorrect.update_column(:resource_type, nil)
+      canonical = PermissionRecord.create!(:name => incorrect.name, :resource_type => 'ComputeResource')
+      organization = FactoryBot.create(:organization)
+      role = FactoryBot.create(:role, :organizations => [organization])
+      miscellaneous_permission = Permission.find_by!(:name => 'access_dashboard')
+      mixed_filter = FactoryBot.create(
+        :filter,
+        :role => role,
+        :search => 'name ~ *',
+        :permissions => [miscellaneous_permission]
+      )
+      FilteringRecord.create!(:filter_id => mixed_filter.id, :permission_id => incorrect.id)
+
+      migrate_up
+
+      compute_filter_id = FilteringRecord.where(:permission_id => canonical.id).pick(:filter_id)
+
+      assert_not_equal mixed_filter.id, compute_filter_id
+      assert_nil Filter.find(compute_filter_id).search
+    end
+
     test 'raises when conflicting permission types have no canonical definition' do
       permission = PermissionRecord.create!(
         :name => 'migration_unknown_conflict_test',

@@ -47,6 +47,32 @@ class RestoreComputeResourcePermissionTypeTest < ActiveSupport::TestCase
     assert_equal "(organization_id ^ (#{organization.id}))", compute_filter.reload.taxonomy_search
   end
 
+  test 'does not copy the source filter search onto a newly created split filter' do
+    view_permission = Permission.find_by!(:name => 'view_compute_resources')
+    view_permission.update_column(:resource_type, nil)
+    organization = FactoryBot.create(:organization)
+    role = FactoryBot.create(:role, :organizations => [organization])
+    miscellaneous_permission = FactoryBot.create(
+      :permission,
+      :name => 'migration_miscellaneous_permission_search_test',
+      :resource_type => nil
+    )
+    mixed_filter = FactoryBot.create(
+      :filter,
+      :role => role,
+      :search => 'name ~ *',
+      :permissions => [miscellaneous_permission]
+    )
+    Filtering.create!(:filter => mixed_filter, :permission => view_permission)
+
+    migration.up
+
+    compute_filter_id = MigrationFiltering.where(:permission_id => view_permission.id).pick(:filter_id)
+
+    assert_not_equal mixed_filter.id, compute_filter_id
+    assert_nil Filter.find(compute_filter_id).search
+  end
+
   test 'rebuilds taxonomy search for a homogeneous miscellaneous filter' do
     view_permission = Permission.find_by!(:name => 'view_compute_resources')
     view_permission.update_column(:resource_type, nil)

@@ -81,7 +81,9 @@ class RestoreComputeResourcePermissionType < ActiveRecord::Migration[7.0]
 
     MigrationFilter.create!(
       :role_id => source.role_id,
-      :search => source.search,
+      # source.search was written for source's own resource type; it may not even be
+      # syntactically valid scoped-search for resource_type, so don't carry it over.
+      :search => nil,
       :taxonomy_search => taxonomy_search
     )
   end
