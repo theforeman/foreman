@@ -10,7 +10,10 @@ $background_image: url('../LoginPage/background.svg');
     background-image: $background_image;
     background-size: contain;
     background-repeat: repeat-y;
+
+    .pf-v6-c-login__footer {
     color: var(--pf-t--color--white);
+    }
   }
 }
 
