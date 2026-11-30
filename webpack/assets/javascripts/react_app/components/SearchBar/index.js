@@ -4,7 +4,7 @@ import PropTypes from 'prop-types';
 import { Flex, FlexItem } from '@patternfly/react-core';
 import { SearchAutocomplete } from './SearchAutocomplete';
 import { useAPI } from '../../common/hooks/API/APIHooks';
-import Bookmarks from '../PF4/Bookmarks';
+import Bookmarks from '../PF/Bookmarks';
 import { changeQuery } from '../../common/urlHelpers';
 import { STATUS } from '../../constants';
 import { noop } from '../../common/helpers';

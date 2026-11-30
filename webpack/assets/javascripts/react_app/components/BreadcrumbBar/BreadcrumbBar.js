@@ -2,12 +2,18 @@ import React from 'react';
 import PropTypes from 'prop-types';
 
 import { noop } from '../../common/helpers';
+import { deprecate } from '../../common/DeprecationService';
 import Breadcrumb from './components/Breadcrumb';
-import PF4BreadcrumbSwitcher from '../PF4/BreadcrumbSwitcher';
+import PFBreadcrumbSwitcher from '../PF/BreadcrumbSwitcher';
 import { BREADCRUMB_SWITCHER_PER_PAGE } from './BreadcrumbBarConstants';
 import './BreadcrumbBar.scss';
 
 class BreadcrumbBar extends React.Component {
+  componentDidMount() {
+    const { isPf4 } = this.props;
+    if (isPf4) deprecate('BreadcrumbBar isPf4 prop', 'isPf', '5.5');
+  }
+
   handleOpen() {
     const {
       resource,
@@ -49,8 +55,10 @@ class BreadcrumbBar extends React.Component {
       onSwitcherItemClick,
       titleReplacement,
       perPage,
+      isPf,
       isPf4,
     } = this.props;
+    const isPfLayout = isPf || isPf4;
     const isTitle = breadcrumbItems.length === 1;
     const handleSwitcherItemClick = (e, href) => {
       closeSwitcher();
@@ -62,7 +70,7 @@ class BreadcrumbBar extends React.Component {
     };
 
     return (
-      <div className={isPf4 ? 'breadcrumb-bar-pf4' : 'breadcrumb-bar'}>
+      <div className={isPfLayout ? 'breadcrumb-bar-pf' : 'breadcrumb-bar'}>
         <Breadcrumb
           items={breadcrumbItems}
           isTitle={isTitle}
@@ -71,7 +79,7 @@ class BreadcrumbBar extends React.Component {
           ouiaId="breadcrumbs-list"
         >
           {isSwitchable && (
-            <PF4BreadcrumbSwitcher
+            <PFBreadcrumbSwitcher
               isOpen={isSwitcherOpen}
               isLoading={isLoadingResources}
               hasError={hasError}
@@ -107,7 +115,7 @@ class BreadcrumbBar extends React.Component {
             />
           )}
         </Breadcrumb>
-        {!isTitle && !isPf4 && <hr className="breadcrumb-line" />}
+        {!isTitle && !isPfLayout && <hr className="breadcrumb-line" />}
       </div>
     );
   }
@@ -144,6 +152,8 @@ BreadcrumbBar.propTypes = {
   onSwitcherItemClick: PropTypes.func,
   removeSearchQuery: PropTypes.func,
   perPage: PropTypes.number,
+  isPf: PropTypes.bool,
+  /** Deprecated, use isPf */
   isPf4: PropTypes.bool,
 };
 
@@ -167,6 +177,7 @@ BreadcrumbBar.defaultProps = {
   onSwitcherItemClick: null,
   removeSearchQuery: noop,
   perPage: BREADCRUMB_SWITCHER_PER_PAGE,
+  isPf: false,
   isPf4: false,
 };
 

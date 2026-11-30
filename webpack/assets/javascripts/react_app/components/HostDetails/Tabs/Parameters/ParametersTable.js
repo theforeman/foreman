@@ -17,7 +17,7 @@ import Pagination from '../../../Pagination';
 import { useForemanSettings } from '../../../../Root/Context/ForemanContext';
 import './Parameters.scss';
 import { STATUS } from '../../../../constants';
-import { useTableSort } from '../../../PF4/Helpers/useTableSort';
+import { useTableSort } from '../../../PF/Helpers/useTableSort';
 
 export const ParametersTable = ({
   status,

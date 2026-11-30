@@ -85,7 +85,7 @@ class HostJSTest < IntegrationTestWithJavascript
     test "switch between hosts" do
       host = FactoryBot.create(:host)
       visit host_details_page_path(host)
-      find('.pf4-breadcrumb-switcher button').click
+      find('.breadcrumb-switcher button').click
       find("[data-item-name='#{@host.name}']").click
       find('h5', :text => @host.fqdn)
     end

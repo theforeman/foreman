@@ -1,5 +1,5 @@
 export const initMockStore = {
-  bookmarksPF4: {},
+  bookmarksPF: {},
   hosts: {
     storage: {
       vmware: {

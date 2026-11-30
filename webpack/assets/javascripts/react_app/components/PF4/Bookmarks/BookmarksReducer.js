@@ -1,16 +1,10 @@
-import Immutable from 'seamless-immutable';
-import { BOOKMARKS_FORM_SUBMITTED_SUCCESS } from './BookmarksConstants';
+import { deprecate } from '../../../common/DeprecationService';
 
-export const initialState = Immutable({});
+deprecate(
+  'components/PF4/Bookmarks/BookmarksReducer',
+  'components/PF/Bookmarks/BookmarksReducer',
+  '5.5'
+);
 
-export default (state = initialState, { type, payload, response }) => {
-  switch (type) {
-    case BOOKMARKS_FORM_SUBMITTED_SUCCESS:
-      return state.setIn(
-        [response.controller, 'results'],
-        [...(state.results || []), response]
-      );
-    default:
-      return state;
-  }
-};
+export * from '../../PF/Bookmarks/BookmarksReducer';
+export { default } from '../../PF/Bookmarks/BookmarksReducer';

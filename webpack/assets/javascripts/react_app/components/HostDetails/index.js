@@ -82,7 +82,7 @@ const HostDetails = ({
     selectSlotMetadata(state, TABS_SLOT_ID)
   );
 
-  // This is a workaround due to the tabs overflow mechanism in PF4
+  // This is a workaround due to the tabs overflow mechanism in PF
   useEffect(() => {
     if (tabs?.length) dispatchEvent(new Event('resize'));
   }, [tabs]);
@@ -123,7 +123,7 @@ const HostDetails = ({
           {response.name && (
             <BreadcrumbBar
               isSwitchable
-              isPf4
+              isPf
               onSwitcherItemClick={(e, href) => {
                 e.preventDefault();
                 history.push(href);

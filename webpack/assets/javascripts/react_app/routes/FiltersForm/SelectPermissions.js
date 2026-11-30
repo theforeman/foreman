@@ -1,7 +1,7 @@
 import React, { useMemo } from 'react';
 import PropTypes from 'prop-types';
 import { FormGroup } from '@patternfly/react-core';
-import { DualListWithIds } from '../../components/common/Pf4DualList/DualListWithIds';
+import { DualListWithIds } from '../../components/common/PfDualList/DualListWithIds';
 import { translate as __ } from '../../common/I18n';
 import { EMPTY_RESOURCE_TYPE } from './FiltersFormConstants';
 

@@ -2,9 +2,16 @@
 // stylelint-disable foreman/no-root-pf-overrides
 
 /*
-  This file exists to make pf3 compatible with pf4.
-  When migrating from pf3 to pf4, some styles might be removable.
+  Glue between the legacy PF3/bootstrap CSS (still loaded for Rails ERB views)
+  and PatternFly:
+  - base typography and page background from PF tokens
+  - restores PF link and component colors that bootstrap's global `a` rules
+    override
+  - adjusts PF3 markup (tables, alerts) to PF fonts
+  Most rules can go once bootstrap/PF3 CSS is no longer loaded; the PF3 table
+  rules can go once the Rails ERB tables are migrated.
 */
+
 
 /*
   Basic fonts and colors overrides
@@ -78,7 +85,7 @@ a.pf-v6-c-nav__link:is(:hover, :focus) {
   & > tbody,
   & > tfoot {
     & > tr {
-      // fix line-height to be compatible with pf4 fonts
+      // fix line-height to be compatible with pf6 fonts
       & > th,
       & > td {
         line-height: inherit;

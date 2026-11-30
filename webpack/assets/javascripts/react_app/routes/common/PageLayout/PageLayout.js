@@ -58,7 +58,7 @@ const PageLayout = ({
           <div id="breadcrumb">
             {customBreadcrumbs ||
               (breadcrumbOptions && (
-                <BreadcrumbBar {...breadcrumbOptions} isPf4 />
+                <BreadcrumbBar {...breadcrumbOptions} isPf />
               ))}
           </div>
         </PageSection>

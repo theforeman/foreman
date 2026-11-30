@@ -12,7 +12,7 @@ import { reducers as templateGenerationReducers } from '../../components/Templat
 import { reducers as fillReducers } from '../../components/common/Fill';
 import { reducers as auditsPageReducers } from '../../routes/Audits/AuditsPage';
 import { reducers as intervalReducers } from '../middlewares/IntervalMiddleware';
-import { reducers as bookmarksPF4Reducers } from '../../components/PF4/Bookmarks';
+import { reducers as bookmarksPFReducers } from '../../components/PF/Bookmarks';
 import { reducers as apiReducer } from '../API';
 import { reducers as settingRecordsReducers } from '../../components/SettingRecords';
 import { reducers as personalAccessTokensReducers } from '../../components/users/PersonalAccessTokens';
@@ -21,7 +21,7 @@ import { reducers as toastsListReducers } from '../../components/ToastsList';
 
 export function combineReducersAsync(asyncReducers) {
   return combineReducers({
-    ...bookmarksPF4Reducers,
+    ...bookmarksPFReducers,
     hosts,
     notifications,
     ...toastsListReducers,

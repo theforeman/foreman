@@ -1,11 +1,10 @@
-import React from 'react';
-import { DualListSelector } from '@patternfly/react-core/deprecated';
-import { translate as __ } from '../../../common/I18n';
+import { deprecate } from '../../../common/DeprecationService';
+import { PfDualList } from '../PfDualList';
 
-export const Pf4DualList = props => (
-  <DualListSelector
-    availableOptionsTitle={__('Available options')}
-    chosenOptionsTitle={__('Chosen options')}
-    {...props}
-  />
+deprecate(
+  'components/common/Pf4DualList',
+  'PfDualList from components/common/PfDualList',
+  '5.5'
 );
+
+export const Pf4DualList = PfDualList;
