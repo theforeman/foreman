@@ -15,6 +15,20 @@ blueprints = [
   },
   {
     group: N_('Hosts'),
+    name: 'host_registered',
+    message: N_('%{subject} has been registered to Foreman'),
+    level: 'success',
+    actions:
+    {
+      links:
+      [
+        path_method: :host_details_page_path,
+        title: N_('Details'),
+      ],
+    },
+  },
+  {
+    group: N_('Hosts'),
     name: 'host_destroyed',
     message: N_('%{subject} has been deleted successfully'),
     level: 'info',

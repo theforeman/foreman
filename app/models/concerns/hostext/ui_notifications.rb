@@ -7,7 +7,14 @@ module Hostext
     # Extend #built to deliver notification only when the build was successful
     def built(installed = true)
       super.tap do |result|
-        ::UINotifications::Hosts::BuildCompleted.deliver!(self) if result && installed
+        next unless result && installed
+
+        # Use different notification for registration vs provisioning
+        if managed?
+          ::UINotifications::Hosts::BuildCompleted.deliver!(self)
+        else
+          ::UINotifications::Hosts::Registered.deliver!(self)
+        end
       end
     end
 
