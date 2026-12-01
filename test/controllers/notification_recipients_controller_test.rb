@@ -74,7 +74,7 @@ class NotificationRecipientsControllerTest < ActionController::TestCase
     end
 
     test "notification when host is built" do
-      host = FactoryBot.create(:host, owner: User.current)
+      host = FactoryBot.create(:host, :managed, owner: User.current)
       assert host.update_attribute(:build, true)
       assert host.built
       get :index, params: { :format => 'json' }, session: set_session_user
