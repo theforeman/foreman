@@ -1,11 +1,4 @@
 .table-index-page {
-  // the search group follows the bulk selector item when there is one
-  .pf-v6-c-toolbar__group:first-child,
-  .page-layout-toolbar-group-search {
-    margin-right: auto;
-    width: min-content;
-  }
-
   .pf-v6-c-table tr.pf-m-clickable {
     cursor: default;
   }

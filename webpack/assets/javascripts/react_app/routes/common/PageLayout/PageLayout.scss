@@ -8,6 +8,12 @@
       display: block;
     }
 
+    // the search group starts from its min-content width and grows like the
+    // other toolbar groups, so search bars get the same share on every page
+    .page-layout-toolbar-group-search {
+      width: min-content;
+    }
+
     // PF's alignEnd only pushes the group itself; keep a growing end group's
     // contents (buttons, pagination) at the right edge
     .pf-v6-c-toolbar__group.pf-m-align-end {

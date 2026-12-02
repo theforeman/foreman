@@ -110,8 +110,12 @@ const PageLayout = ({
                     </ToolbarItem>
                   )}
                 </ToolbarGroup>
-                <ToolbarGroup align={{ default: 'alignEnd' }}>
-                  {toolbarButtons}
+                {/* grows like TableIndexPage's action group, so the search
+                    gets the same share; the item keeps the buttons at the end */}
+                <ToolbarGroup flexGrow={{ default: 'flexGrow' }}>
+                  <ToolbarItem align={{ default: 'alignEnd' }}>
+                    {toolbarButtons}
+                  </ToolbarItem>
                 </ToolbarGroup>
               </ToolbarContent>
             </Toolbar>
