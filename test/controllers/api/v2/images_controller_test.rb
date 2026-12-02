@@ -22,6 +22,20 @@ class Api::V2::ImagesControllerTest < ActionController::TestCase
     assert !images.empty?
   end
 
+  test "should list images when organization_id is passed with the nested parent" do
+    organization = FactoryBot.create(:organization)
+    compute_resource = images(:two).compute_resource
+    compute_resource.organizations << organization
+
+    get :index, params: {
+      :compute_resource_id => compute_resource.id,
+      :organization_id => organization.id,
+    }
+
+    assert_response :success
+    assert_not_nil assigns(:images)
+  end
+
   test "should show individual record" do
     get :show, params: { :compute_resource_id => images(:two).compute_resource_id, :id => images(:one).to_param }
     assert_response :success

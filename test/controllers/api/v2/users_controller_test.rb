@@ -29,6 +29,32 @@ class Api::V2::UsersControllerTest < ActionController::TestCase
     assert_response :success
   end
 
+  test "should filter index by an association id that is not a nested parent" do
+    get :index, params: { :auth_source_id => auth_sources(:internal).id, :per_page => 'all' }
+    assert_response :success
+    ids = ActiveSupport::JSON.decode(@response.body)['results'].map { |user| user['id'] }
+
+    assert_includes ids, users(:admin).id
+    assert_not_includes ids, users(:one).id
+  end
+
+  test "should return no users when the association id matches nothing" do
+    get :index, params: { :auth_source_id => 0 }
+    assert_response :success
+    assert_empty ActiveSupport::JSON.decode(@response.body)['results']
+  end
+
+  test "should ignore unknown id parameters on index" do
+    get :index, params: { :not_a_real_thing_id => 1 }
+    assert_response :success
+  end
+
+  test "should not scope show by an association id" do
+    get :show, params: { :id => users(:one).id, :auth_source_id => auth_sources(:internal).id }
+    assert_response :success
+    assert_equal users(:one).id, ActiveSupport::JSON.decode(@response.body)['id']
+  end
+
   test "should handle taxonomy with wrong id" do
     get :index, params: { :location_id => taxonomies(:location1).id, :organization_id => 'missing' }
     assert_response :not_found

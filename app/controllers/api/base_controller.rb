@@ -77,7 +77,12 @@ module Api
 
     # overwrites resource_scope in FindCommon to consider nested objects
     def resource_scope(...)
-      super(...).merge(parent_scope).readonly(false)
+      scope = super(...).merge(parent_scope)
+      if index_request?
+        extra_scope = undeclared_association_scope
+        scope = scope.merge(extra_scope) if extra_scope
+      end
+      scope.readonly(false)
     end
 
     def parent_scope
@@ -85,38 +90,7 @@ module Api
 
       return resource_class.all unless scope
 
-      association = resource_class.reflect_on_all_associations.detect { |assoc| assoc.plural_name == parent_name.pluralize }
-      # if couldn't find an association by name, try to find one by class
-      association ||= resource_class.reflect_on_all_associations.detect { |assoc| assoc.class_name == parent_name.camelize }
-      # the parent might be an STI subclass (e.g. AuthSourceLdap < AuthSource, Host::Managed < Host::Base)
-      # while the association is declared against the STI base class, so fall back to a subclass check
-      if association.nil?
-        parent_class = resource_class_for(resource_name(parent_name))
-        association = resource_class.reflect_on_all_associations.detect do |assoc|
-          parent_class && !assoc.polymorphic? && parent_class <= assoc.klass
-        rescue NameError
-          false
-        end
-      end
-      return resource_class.all if association.nil? && Taxonomy.types.include?(resource_class_for(resource_name(parent_name)))
-      raise "Association not found for #{parent_name}" unless association
-      result_scope = resource_class_join(association, scope).reorder(nil)
-      # Check that the scope resolves before return
-      result_scope.any?
-      result_scope
-    rescue ActiveRecord::ConfigurationError
-      # Chaining SQL with a parent scope does not always work, as the
-      # parent scope might have attributes the resource_class does not have.
-      #
-      # For example, chaining 'interfaces' with a parent scope (hosts) that
-      # contains an authorization filter (hostgroup = foo), will not work
-      # as the resulting SQL has attributes (hostgroup) the
-      # resource_class does not have.
-      #
-      # In such cases, we resolve the scope first, and then call 'where'
-      # on the results
-      resource_class.joins(association.name).
-        where(association.name => scope.select(:id))
+      child_scope_for_parent(parent_name, scope)
     end
 
     def resource_class_join(association, scope)
@@ -446,6 +420,88 @@ module Api
       parent_scope = scope_for(parent_class, :permission => "#{parent_permission(action_permission)}_#{parent_name.pluralize}")
       parent_scope = scope_by_resource_id(parent_scope, parent_id)
       [parent_name, parent_scope]
+    end
+
+    # Nested parents stay limited to allowed_nested_id so a taxonomy id is not
+    # chosen ahead of the real parent. Other association ids, such as
+    # auth_source_id on users, still scope index results when the association exists.
+    def undeclared_association_scope
+      selected = selected_nested_param
+      declared = allowed_nested_id.map(&:to_s)
+      skipped = skip_nested_id.map(&:to_s)
+      scopes = []
+
+      params.each do |param, value|
+        key = param.to_s
+        next unless key.end_with?('_id')
+        next if value.blank?
+        next if key == selected || declared.include?(key) || skipped.include?(key)
+
+        parent_name = key.delete_suffix('_id')
+        parent_class = resource_class_for(resource_name(parent_name))
+        next unless parent_class
+        next unless association_for_parent(parent_name)
+
+        scopes << child_scope_for_parent(parent_name, scoped_parent_records(parent_class, parent_name, value))
+      end
+
+      return if scopes.empty?
+
+      scopes.reduce { |combined, extra| combined.merge(extra) }
+    end
+
+    def index_request?
+      params[:action].to_s == 'index'
+    end
+
+    def selected_nested_param
+      parent_name, scope = parent_resource_details
+      "#{parent_name}_id" if parent_name.present? && scope
+    end
+
+    def scoped_parent_records(parent_class, parent_name, parent_id)
+      parent_records = scope_for(parent_class, :permission => "#{parent_permission(action_permission)}_#{parent_name.pluralize}")
+      scope_by_resource_id(parent_records, parent_id)
+    end
+
+    def association_for_parent(parent_name)
+      association = resource_class.reflect_on_all_associations.detect { |assoc| assoc.plural_name == parent_name.pluralize }
+      # if couldn't find an association by name, try to find one by class
+      association ||= resource_class.reflect_on_all_associations.detect { |assoc| assoc.class_name == parent_name.camelize }
+      return association if association
+
+      # the parent might be an STI subclass (e.g. AuthSourceLdap < AuthSource, Host::Managed < Host::Base)
+      # while the association is declared against the STI base class, so fall back to a subclass check
+      parent_class = resource_class_for(resource_name(parent_name))
+      resource_class.reflect_on_all_associations.detect do |assoc|
+        parent_class && !assoc.polymorphic? && parent_class <= assoc.klass
+      rescue NameError
+        false
+      end
+    end
+
+    def child_scope_for_parent(parent_name, scope)
+      association = association_for_parent(parent_name)
+      return resource_class.all if association.nil? && Taxonomy.types.include?(resource_class_for(resource_name(parent_name)))
+      raise "Association not found for #{parent_name}" unless association
+
+      result_scope = resource_class_join(association, scope).reorder(nil)
+      # Check that the scope resolves before return
+      result_scope.any?
+      result_scope
+    rescue ActiveRecord::ConfigurationError
+      # Chaining SQL with a parent scope does not always work, as the
+      # parent scope might have attributes the resource_class does not have.
+      #
+      # For example, chaining 'interfaces' with a parent scope (hosts) that
+      # contains an authorization filter (hostgroup = foo), will not work
+      # as the resulting SQL has attributes (hostgroup) the
+      # resource_class does not have.
+      #
+      # In such cases, we resolve the scope first, and then call 'where'
+      # on the results
+      resource_class.joins(association.name).
+        where(association.name => scope.select(:id))
     end
 
     def parameter_filter_context
