@@ -2,7 +2,7 @@ class OperatingsystemsController < ApplicationController
   include Foreman::Controller::AutoCompleteSearch
   include Foreman::Controller::Parameters::Operatingsystem
 
-  before_action :find_resource, :only => [:edit, :update, :destroy, :clone, :new_boot_file_sync, :sync_boot_files]
+  before_action :find_resource, :only => [:edit, :update, :destroy, :clone, :sync_boot_files]
 
   def index
     @operatingsystems = resource_base_search_and_page.includes(:media, :architectures)
@@ -10,7 +10,7 @@ class OperatingsystemsController < ApplicationController
   end
 
   def sync_boot_files
-    source = params.require(:source).permit(:type, :id, :content_source_id)
+    source = Foreman::BootloaderUniverse::Download::MediumSource.resolve(@operatingsystem, params[:medium_id])
     result = Foreman::BootloaderUniverse::Download.new(
       operatingsystem: @operatingsystem,
       source: source
@@ -32,9 +32,6 @@ class OperatingsystemsController < ApplicationController
   rescue Foreman::BootloaderUniverse::Download::InvalidRequest => e
     error(e.message)
     redirect_to operatingsystems_path
-  end
-
-  def new_boot_file_sync
   end
 
   def new
@@ -88,7 +85,7 @@ class OperatingsystemsController < ApplicationController
     case params[:action]
       when 'clone'
         :create
-      when 'new_boot_file_sync', 'sync_boot_files'
+      when 'sync_boot_files'
         :edit
       else
         super

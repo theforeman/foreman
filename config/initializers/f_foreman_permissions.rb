@@ -399,7 +399,7 @@ Foreman::AccessControl.map do |permission_set|
                                              :"api/v2/operatingsystems" => [:create],
                                              :"api/v2/os_default_templates" => [:create],
                                             }
-    map.permission :edit_operatingsystems, {:operatingsystems => [:edit, :update, :new_boot_file_sync, :sync_boot_files],
+    map.permission :edit_operatingsystems, {:operatingsystems => [:edit, :update, :sync_boot_files],
                                        :"api/v2/operatingsystems" => [:update, :sync_boot_files],
                                        :"api/v2/os_default_templates" => [:create, :update, :destroy],
                                      }

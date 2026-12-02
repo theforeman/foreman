@@ -89,14 +89,14 @@ class Foreman::BootloaderUniverse::DownloadTest < ActiveSupport::TestCase
     medium = FactoryBot.create(:medium, path: 'https://deb.example.test/debian/$arch', boot_path: 'https://boot.example.test/$arch')
     os.media << medium
 
-    source = Foreman::BootloaderUniverse::Download::MediumSource.new(os, id: medium.id)
+    source = Foreman::BootloaderUniverse::Download::MediumSource.resolve(os, medium.id)
     assert_equal 'https://boot.example.test/amd64', source.prefix_for(architecture)
   end
 
   test 'medium source rejects an unassociated medium' do
     medium = FactoryBot.create(:medium)
     assert_raises(Foreman::BootloaderUniverse::Download::InvalidRequest) do
-      Foreman::BootloaderUniverse::Download::MediumSource.new(@os, id: medium.id)
+      Foreman::BootloaderUniverse::Download::MediumSource.resolve(@os, medium.id)
     end
   end
 
@@ -250,11 +250,9 @@ class Foreman::BootloaderUniverse::DownloadTest < ActiveSupport::TestCase
 
   test 'recipe failures are reported without internal exception codes' do
     os = Debian.new(name: 'Ubuntu With Spaces', major: '26', minor: '04', release_name: 'resolute')
-    service = Foreman::BootloaderUniverse::Download.new(operatingsystem: os, source: { type: 'medium', id: 7 })
     source = mock('source')
-    source.stubs(description: { type: 'medium', id: 7 }, architectures: [@architecture],
-      prefix_for: 'https://mirror.example.test')
-    service.stubs(:resolve_source).returns(source)
+    source.stubs(architectures: [@architecture], prefix_for: 'https://mirror.example.test')
+    service = Foreman::BootloaderUniverse::Download.new(operatingsystem: os, source: source)
 
     error = assert_raises(Foreman::BootloaderUniverse::Download::InvalidRequest) { service.call }
 
@@ -265,10 +263,7 @@ class Foreman::BootloaderUniverse::DownloadTest < ActiveSupport::TestCase
 
   def service_with_source(prefix: 'https://mirror.example.test')
     source = mock('source')
-    source.stubs(description: { type: 'medium', id: 7 }, architectures: [@architecture],
-      prefix_for: prefix, legacy_provider_for: mock('provider'))
-    service = Foreman::BootloaderUniverse::Download.new(operatingsystem: @os, source: { type: 'medium', id: 7 })
-    service.stubs(:resolve_source).returns(source)
-    service
+    source.stubs(architectures: [@architecture], prefix_for: prefix, legacy_provider_for: mock('provider'))
+    Foreman::BootloaderUniverse::Download.new(operatingsystem: @os, source: source)
   end
 end
