@@ -14,17 +14,44 @@ module Foreman
       class MediumSource
         attr_reader :medium
 
-        def initialize(operatingsystem, source)
-          @operatingsystem = operatingsystem
-          @medium = ::Medium.authorized(:view_media).find_by(id: source[:id])
-          raise InvalidRequest, _('Installation medium was not found or is not visible') unless @medium
-          unless @operatingsystem.media.exists?(@medium.id)
+        def self.resolve(operatingsystem, medium_id)
+          visible_media = ::Medium.authorized(:view_media)
+          if medium_id.nil?
+            return new(operatingsystem, infer_medium(operatingsystem.media.merge(visible_media)))
+          end
+
+          medium = visible_media.find_by(id: medium_id)
+          raise InvalidRequest, _('Installation medium was not found or is not visible') unless medium
+          unless operatingsystem.media.exists?(medium.id)
             raise InvalidRequest, _('Installation medium is not associated with this operating system')
           end
+          unless eligible?(medium)
+            raise InvalidRequest, _('Installation medium must provide an HTTP, HTTPS, or FTP boot file source')
+          end
+
+          new(operatingsystem, medium)
         end
 
-        def description
-          { type: 'medium', id: medium.id }
+        def self.eligible?(medium)
+          Download.valid_prefix?(medium.boot_file_source_path)
+        end
+
+        def self.infer_medium(media)
+          eligible = media.select { |medium| eligible?(medium) }
+          if eligible.empty?
+            raise InvalidRequest, _('This operating system has no eligible Installation Media. For Katello synced content, sync the kickstart repository.')
+          end
+          if eligible.size > 1
+            raise InvalidRequest, _('Multiple Installation Media are available. Specify medium_id.')
+          end
+
+          eligible.first
+        end
+        private_class_method :infer_medium
+
+        def initialize(operatingsystem, medium)
+          @operatingsystem = operatingsystem
+          @medium = medium
         end
 
         def architectures
@@ -47,11 +74,11 @@ module Foreman
         end
       end
 
-      attr_reader :operatingsystem, :source_params
+      attr_reader :operatingsystem
 
       def initialize(operatingsystem:, source:, smart_proxy_ids: nil)
         @operatingsystem = operatingsystem
-        @source_params = source.to_h.symbolize_keys
+        @source = source
         @smart_proxy_ids = smart_proxy_ids
       end
 
@@ -65,34 +92,28 @@ module Foreman
         archive_types.all? { |type| proxy.has_capability?(:TFTP, "bootloader_archive_#{type}".to_sym) }
       end
 
+      def self.valid_prefix?(prefix)
+        uri = URI.parse(prefix)
+        %w[http https ftp].include?(uri.scheme) && uri.host.present? && uri.query.nil? && uri.fragment.nil?
+      rescue URI::InvalidURIError
+        false
+      end
+
       def call
-        source = resolve_source
-        plans = build_plans(source)
+        plans = build_plans(@source)
         proxies = selected_proxies
         has_universe_proxy = proxies.any? { |proxy| self.class.universe_capable?(proxy, operatingsystem) }
         has_legacy_proxy = proxies.any? { |proxy| !self.class.universe_capable?(proxy, operatingsystem) }
-        plans = add_legacy_requests(plans, source) if has_legacy_proxy
+        plans = add_legacy_requests(plans, @source) if has_legacy_proxy
         unavailable_sources = unavailable_http_sources(plans, universe: has_universe_proxy, legacy: has_legacy_proxy)
 
         results = dispatch_requests(proxies, plans)
 
         {
           operatingsystem_id: operatingsystem.id,
-          source: source.description,
           warnings: unavailable_sources.map { |url| _('Boot file not available, download will fail: %{url}') % { url: url } },
           results: results,
         }
-      end
-
-      protected
-
-      def resolve_source
-        case source_params[:type].to_s
-        when 'medium'
-          MediumSource.new(operatingsystem, source_params)
-        else
-          raise InvalidRequest, _('Unsupported boot file source')
-        end
       end
 
       private
@@ -112,7 +133,9 @@ module Foreman
         rescue URI::InvalidURIError, ArgumentError => e
           raise InvalidRequest, e.message
         end
-        validate_prefix!(prefix)
+        unless self.class.valid_prefix?(prefix)
+          raise InvalidRequest, _('Boot file source must be an HTTP, HTTPS, or FTP URL prefix')
+        end
         requests = begin
           operatingsystem.bootloader_universe_requests(source_prefix: prefix, architecture: architecture)
         rescue Foreman::Exception => e
@@ -228,15 +251,6 @@ module Foreman
         proxies
       rescue ArgumentError, TypeError
         raise InvalidRequest, _('Smart Proxy IDs must be integers')
-      end
-
-      def validate_prefix!(prefix)
-        uri = URI.parse(prefix)
-        unless %w[http https ftp].include?(uri.scheme) && uri.host.present? && uri.query.nil? && uri.fragment.nil?
-          raise InvalidRequest, _('Boot file source must be an HTTP, HTTPS, or FTP URL prefix')
-        end
-      rescue URI::InvalidURIError
-        raise InvalidRequest, _('Boot file source URL is invalid')
       end
     end
   end

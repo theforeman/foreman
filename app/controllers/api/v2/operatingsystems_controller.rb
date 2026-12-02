@@ -102,21 +102,22 @@ module Api
 
       api :POST, "/operatingsystems/:id/sync_boot_files", N_("Sync boot files to TFTP/HTTPBoot Smart Proxies")
       param :id, String, :required => true
-      param :source, Hash, :required => true do
-        param :type, String, :required => true, :desc => N_("medium; plugins may support other source types")
-        param :id, Integer, :required => true
-      end
+      param :medium_id, Integer, :desc => N_("Installation Media ID. Omit if exactly one eligible Installation Media is available. For Katello synced content, sync the kickstart repository instead.")
       param :smart_proxy_ids, Array, :desc => N_("TFTP/HTTPBoot Smart Proxy IDs; omit for all capable proxies")
 
       def sync_boot_files
-        source = params.require(:source).permit(:type, :id)
+        if params.key?(:source)
+          raise Foreman::BootloaderUniverse::Download::InvalidRequest, _('Specify the installation medium with medium_id.')
+        end
+
+        source = Foreman::BootloaderUniverse::Download::MediumSource.resolve(@operatingsystem, params[:medium_id])
         result = Foreman::BootloaderUniverse::Download.new(
           operatingsystem: @operatingsystem,
           source: source,
           smart_proxy_ids: params[:smart_proxy_ids]
         ).call
         status = result[:results].any? { |entry| entry[:request_count].positive? } ? :accepted : :bad_gateway
-        render json: result, status: status
+        render json: result.merge(medium_id: source.medium.id), status: status
       rescue Foreman::BootloaderUniverse::Download::InvalidRequest => e
         render_exception(e, status: :unprocessable_entity)
       end

@@ -374,7 +374,6 @@ Foreman::Application.routes.draw do
       member do
         get 'bootfiles'
         get 'clone'
-        get 'new_boot_file_sync'
         post 'sync_boot_files'
       end
       collection do

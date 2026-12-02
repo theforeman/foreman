@@ -59,7 +59,7 @@ class OperatingsystemsControllerTest < ActionController::TestCase
       }
       Foreman::BootloaderUniverse::Download.any_instance.expects(:call).returns(result)
 
-      post :sync_boot_files, params: { id: operatingsystem.id, source: { type: 'medium', id: 7 } }, session: set_session_user
+      post :sync_boot_files, params: { id: operatingsystem.id, medium_id: media(:one).id }, session: set_session_user
 
       assert_redirected_to operatingsystems_path
       assert_equal "Boot file not available, download will fail: #{source_url}", flash[:warning]
@@ -74,7 +74,7 @@ class OperatingsystemsControllerTest < ActionController::TestCase
       }
       Foreman::BootloaderUniverse::Download.any_instance.expects(:call).returns(result)
 
-      post :sync_boot_files, params: { id: operatingsystem.id, source: { type: 'medium', id: 7 } }, session: set_session_user
+      post :sync_boot_files, params: { id: operatingsystem.id, medium_id: media(:one).id }, session: set_session_user
 
       assert_redirected_to operatingsystems_path
       assert_equal '42 (x86_64): Not Found', flash[:warning]
