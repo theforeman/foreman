@@ -155,8 +155,8 @@ class Role < ApplicationRecord
     return true if action_allowed?(action, public_permission_names)
 
     allowed_to?(action) &&
-      allowed_to_in_taxonomy?(action, Organization) &&
-      allowed_to_in_taxonomy?(action, Location)
+      allowed_to_in_taxonomy?(Organization) &&
+      allowed_to_in_taxonomy?(Location)
   end
 
   # options can have following keys
@@ -320,7 +320,7 @@ class Role < ApplicationRecord
     errors.empty?
   end
 
-  def allowed_to_in_taxonomy?(action, taxonomy_class)
+  def allowed_to_in_taxonomy?(taxonomy_class)
     role_taxonomy_ids = public_send("#{taxonomy_class.name.underscore}_ids")
     return true if role_taxonomy_ids.empty?
 
