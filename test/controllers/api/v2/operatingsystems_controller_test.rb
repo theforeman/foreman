@@ -30,9 +30,9 @@ class Api::V2::OperatingsystemsControllerTest < ActionController::TestCase
 
   test "should dispatch an explicitly selected medium and proxy for boot file sync" do
     os = operatingsystems(:redhat)
+    medium = media(:one)
     result = {
       operatingsystem_id: os.id,
-      source: { type: 'medium', id: 7 },
       warnings: ['Boot file not available, download will fail: http://mirror.example.test/boot.iso'],
       results: [
         { smart_proxy_id: 9, architecture: 'x86_64', accepted: true, request_count: 1 },
@@ -41,15 +41,60 @@ class Api::V2::OperatingsystemsControllerTest < ActionController::TestCase
     service = mock('boot file downloader')
     service.expects(:call).returns(result)
     Foreman::BootloaderUniverse::Download.expects(:new).with do |arguments|
-      arguments[:operatingsystem] == os && arguments[:source][:type] == 'medium' &&
-        arguments[:source][:id] == '7' && arguments[:source].to_h.keys.sort == %w[id type] &&
+      arguments[:operatingsystem] == os && arguments[:source].medium == medium &&
         arguments[:smart_proxy_ids] == ['9']
     end.returns(service)
 
-    post :sync_boot_files, params: { id: os.id, source: { type: 'medium', id: '7', content_source_id: '123' }, smart_proxy_ids: ['9'] }
+    post :sync_boot_files, params: { id: os.id, medium_id: medium.id, smart_proxy_ids: ['9'] }
     assert_response :accepted
+    assert_equal medium.id, JSON.parse(@response.body)['medium_id']
     assert_equal result[:results].first[:smart_proxy_id], JSON.parse(@response.body)['results'].first['smart_proxy_id']
     assert_equal result[:warnings], JSON.parse(@response.body)['warnings']
+  end
+
+  test 'infers the only eligible installation medium' do
+    os = operatingsystems(:redhat)
+    nfs_medium = FactoryBot.create(:medium, path: 'nfs://mirror.example.test/export')
+    os.media << nfs_medium
+    service = mock('boot file downloader')
+    service.expects(:call).returns(results: [{ request_count: 1 }])
+    Foreman::BootloaderUniverse::Download.expects(:new).with do |arguments|
+      arguments[:source].medium == media(:one)
+    end.returns(service)
+
+    post :sync_boot_files, params: { id: os.id }
+
+    assert_response :accepted
+    assert_equal media(:one).id, JSON.parse(@response.body)['medium_id']
+  end
+
+  test 'requires a medium ID when several eligible installation media exist' do
+    os = operatingsystems(:redhat)
+    os.media << FactoryBot.create(:medium, path: 'https://mirror.example.test/kickstart')
+    Foreman::BootloaderUniverse::Download.expects(:new).never
+
+    post :sync_boot_files, params: { id: os.id }
+
+    assert_response :unprocessable_entity
+    assert_includes @response.body, 'Specify medium_id'
+  end
+
+  test 'rejects a typed source instead of silently inferring a different medium' do
+    Foreman::BootloaderUniverse::Download.expects(:new).never
+
+    post :sync_boot_files, params: { id: operatingsystems(:redhat).id, source: { type: 'medium', id: media(:unused).id } }
+
+    assert_response :unprocessable_entity
+    assert_includes @response.body, 'with medium_id'
+  end
+
+  test 'directs Katello users to sync the kickstart repository when the OS has no media' do
+    Foreman::BootloaderUniverse::Download.expects(:new).never
+
+    post :sync_boot_files, params: { id: operatingsystems(:no_hosts_os).id }
+
+    assert_response :unprocessable_entity
+    assert_includes @response.body, 'sync the kickstart repository'
   end
 
   test "should create os" do

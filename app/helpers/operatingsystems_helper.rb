@@ -8,20 +8,13 @@ module OperatingsystemsHelper
 
     authorized_media_ids = (@authorized_media_ids ||= Medium.authorized(:view_media).pluck(:id).to_set)
     media = operatingsystem.media.select do |medium|
-      authorized_media_ids.include?(medium.id) && bootloader_medium_source?(medium)
+      authorized_media_ids.include?(medium.id) && Foreman::BootloaderUniverse::Download::MediumSource.eligible?(medium)
     end
     media.map do |medium|
       link_to(_("Sync boot files from %{name}") % { name: medium.name },
-        sync_boot_files_operatingsystem_path(operatingsystem, source: { type: 'medium', id: medium.id }),
+        sync_boot_files_operatingsystem_path(operatingsystem, medium_id: medium.id),
         method: :post)
     end
-  end
-
-  def bootloader_medium_source?(medium)
-    uri = URI.parse(medium.boot_file_source_path)
-    %w[http https ftp].include?(uri.scheme) && uri.host.present? && uri.query.nil? && uri.fragment.nil?
-  rescue URI::InvalidURIError
-    false
   end
 
   def boot_file_proxies
@@ -31,10 +24,6 @@ module OperatingsystemsHelper
   # Plugins can add explicit source choices to the Operating Systems index.
   def additional_bootloader_actions(_operatingsystem)
     []
-  end
-
-  def additional_bootloader_source_fields(_operatingsystem)
-    nil
   end
 
   def label(record)
