@@ -50,6 +50,7 @@ const chooseOption = async (toggleName, optionName) => {
 
 describe('EditParametersTableRow', () => {
   beforeEach(() => {
+    API.put.mockReset();
     API.put.mockResolvedValue({ data: {} });
   });
 
@@ -85,6 +86,43 @@ describe('EditParametersTableRow', () => {
     expect(
       screen.queryByLabelText('enable_feature value text')
     ).not.toBeInTheDocument();
+  });
+
+  it('offers only true and false for a boolean value', async () => {
+    renderRow({ ...param, parameter_type: 'boolean', value: '' });
+    const valueToggle = screen.getByRole('button', {
+      name: 'Select enable_feature value',
+    });
+    expect(valueToggle).toHaveTextContent('select');
+    await act(async () => {
+      fireEvent.click(valueToggle);
+    });
+    await flushPatternflyTimers();
+    expect(
+      screen.getAllByRole('option').map(option => option.textContent)
+    ).toEqual(['true', 'false']);
+  });
+
+  it('keeps false as a value instead of showing it as empty', async () => {
+    renderRow({ ...param, parameter_type: 'boolean', value: true });
+    const valueToggle = screen.getByRole('button', {
+      name: 'Select enable_feature value',
+    });
+
+    await chooseOption('Select enable_feature value', 'false');
+    expect(valueToggle).toHaveTextContent('false');
+    expect(valueToggle).not.toHaveTextContent('select');
+
+    await act(async () => {
+      fireEvent.click(
+        screen.getByRole('button', { name: 'submit enable_feature edit' })
+      );
+    });
+    await flushPatternflyTimers();
+    await waitFor(() => expect(API.put).toHaveBeenCalled());
+    expect(API.put.mock.calls[0][1]).toEqual(
+      expect.objectContaining({ value: 'false', parameter_type: 'boolean' })
+    );
   });
 
   it('submits the chosen boolean value', async () => {

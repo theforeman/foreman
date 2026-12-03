@@ -89,21 +89,17 @@ export const EditParametersTableRow = ({
     }
   };
 
-  const onBooleanSelect = (_event, selection) =>
-    setValue(selection === BOOLEAN_PLACEHOLDER ? '' : selection);
-
   const typeSelectOptions = typeOptions.map(option => ({
     value: option,
     content: option,
     selected: option === type,
   }));
-  const booleanSelectOptions = [BOOLEAN_PLACEHOLDER, 'true', 'false'].map(
-    option => ({
-      value: option,
-      content: option,
-      selected: option === value?.toString(),
-    })
-  );
+  // the placeholder shows an unset value; it is not something to select
+  const booleanSelectOptions = ['true', 'false'].map(option => ({
+    value: option,
+    content: option,
+    selected: option === value?.toString(),
+  }));
 
   return (
     <Tr ouiaId={`edit-parameters-table-row-${rowIndex}`} key={rowIndex}>
@@ -160,7 +156,7 @@ export const EditParametersTableRow = ({
               }}
               placeholder={BOOLEAN_PLACEHOLDER}
               initialOptions={booleanSelectOptions}
-              onSelect={onBooleanSelect}
+              onSelect={(_event, selection) => setValue(selection)}
             />
           ) : (
             <TextArea
