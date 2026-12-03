@@ -1,5 +1,5 @@
 import React from 'react';
-import { Modal, Title } from '@patternfly/react-core';
+import { Modal } from '@patternfly/react-core/deprecated';
 import PropTypes from 'prop-types';
 
 import EditorView from './EditorView';
@@ -26,58 +26,57 @@ const EditorModal = ({
   liveAutocompletion,
   title,
   toggleModal,
-}) => {
-  const header = (
-    <div className={`${selectedView} ${theme.toLowerCase()}`}>
-      <Title headingLevel="h4" id="editor-modal-h4" ouiaId="editor-modal-title">
+}) => (
+  <Modal
+    position="top"
+    aria-labelledby="editor-modal-h4"
+    ouiaId="editor-modal-component"
+    id="editor-modal"
+    className={`${selectedView} ${theme.toLowerCase()} editor-modal`}
+    variant="primary"
+    isOpen={isMaximized}
+    onClose={toggleModal}
+    // PF's own title and description: the header then lines the title up
+    // with the close button (a custom `header` skips that layout)
+    title={
+      <span id="editor-modal-h4" data-ouia-component-id="editor-modal-title">
         {title}
-      </Title>
-      {selectedView === 'diff' && (
+      </span>
+    }
+    description={
+      selectedView === 'diff' && (
         <DiffToggle
           stateView={diffViewType}
           changeState={viewType => changeDiffViewType(viewType)}
         />
-      )}
-    </div>
-  );
-  return (
-    <Modal
-      position="top"
-      aria-labelledby="editor-modal-h4"
-      ouiaId="editor-modal-component"
-      id="editor-modal"
-      className={`${selectedView} ${theme.toLowerCase()} editor-modal`}
-      variant="primary"
-      isOpen={isMaximized}
-      onClose={toggleModal}
-      header={header}
-    >
-      {selectedView === 'diff' ? (
-        <div id="diff-table">
-          <DiffView
-            oldText={template}
-            newText={editorValue}
-            viewType={diffViewType}
-          />
-        </div>
-      ) : (
-        <EditorView
-          value={isRendering ? previewValue : editorValue}
-          name={name}
-          mode={isRendering ? 'text' : mode}
-          theme={theme}
-          keyBinding={keyBinding}
-          onChange={changeEditorValue}
-          readOnly={readOnly || selectedView === 'preview'}
-          className="editor ace_editor_modal"
-          isMasked={isMasked}
-          autocompletion={autocompletion}
-          liveAutocompletion={liveAutocompletion}
+      )
+    }
+  >
+    {selectedView === 'diff' ? (
+      <div id="diff-table">
+        <DiffView
+          oldText={template}
+          newText={editorValue}
+          viewType={diffViewType}
         />
-      )}
-    </Modal>
-  );
-};
+      </div>
+    ) : (
+      <EditorView
+        value={isRendering ? previewValue : editorValue}
+        name={name}
+        mode={isRendering ? 'text' : mode}
+        theme={theme}
+        keyBinding={keyBinding}
+        onChange={changeEditorValue}
+        readOnly={readOnly || selectedView === 'preview'}
+        className="editor ace_editor_modal"
+        isMasked={isMasked}
+        autocompletion={autocompletion}
+        liveAutocompletion={liveAutocompletion}
+      />
+    )}
+  </Modal>
+);
 
 EditorModal.propTypes = {
   changeDiffViewType: PropTypes.func.isRequired,
