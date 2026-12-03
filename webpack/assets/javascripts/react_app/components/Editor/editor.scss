@@ -33,17 +33,11 @@
     padding: 0;
   }
 
-  .pf-v6-c-modal-box__header{
-    margin-right: 0;
-    padding-top: 0;
-    min-height: 44px;
-  }
-
-  .pf-v6-c-button.pf-m-plain{
-    top: -18px;
-  }
-
   &.monokai:not(.diff) {
+    // PF keeps the header clear of the close button (margin-inline-end), so
+    // the box itself shows behind the button; give it the header's color
+    --pf-v6-c-modal-box--BackgroundColor: var(--pf-t--global--background--color--inverse--default);
+
     .pf-v6-c-modal-box__header {
       background-color: var(--pf-t--global--background--color--inverse--default);
 
