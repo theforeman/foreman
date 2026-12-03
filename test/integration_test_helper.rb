@@ -12,6 +12,33 @@ require 'minitest/retry'
 require 'selenium/webdriver'
 require 'test_report_helper'
 
+# Capybara 3.40.0 clears Chrome storage with origin "*", which Chrome 158 rejects.
+# Remove this workaround once the Capybara release containing teamcapybara/capybara#2868 is bundled.
+if Gem.loaded_specs.fetch('capybara').version <= Gem::Version.new('3.40.0')
+  module ForemanCapybaraChrome158ResetWorkaround
+    def reset!
+      origin = origin_before_reset
+      super
+    rescue Selenium::WebDriver::Error::InvalidArgumentError => e
+      raise unless e.message.include?('invalid argument: * is not a valid URL')
+
+      execute_cdp('Network.clearBrowserCookies')
+      execute_cdp('Storage.clearDataForOrigin', { origin: origin, storageTypes: 'local_storage' }) if origin && clear_all_storage?
+    end
+
+    private
+
+    def origin_before_reset
+      return unless @browser
+
+      origin = Addressable::URI.parse(current_url)&.origin
+      origin if origin&.start_with?('http')
+    end
+  end
+
+  Capybara::Selenium::Driver::ChromeDriver.prepend(ForemanCapybaraChrome158ResetWorkaround)
+end
+
 retry_count = (ENV['MINITEST_RETRY_COUNT'] || 3).to_i rescue 1
 Minitest::Retry.use!(retry_count: retry_count) if retry_count > 1
 
