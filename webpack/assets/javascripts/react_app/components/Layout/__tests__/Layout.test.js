@@ -77,7 +77,16 @@ describe('Layout', () => {
       };
     };
 
+    const NAV_STATE_KEY = '["navCollapsed","pinnedPath"]';
+    const storedNavState = () =>
+      JSON.parse(window.sessionStorage.getItem(NAV_STATE_KEY));
+    const clickToggle = () =>
+      fireEvent.click(
+        screen.getByRole('button', { name: 'Side navigation toggle' })
+      );
+
     beforeEach(() => {
+      window.sessionStorage.clear();
       pageWidth = DESKTOP_WIDTH;
       clientWidthSpy = jest
         .spyOn(HTMLElement.prototype, 'clientWidth', 'get')
@@ -110,6 +119,31 @@ describe('Layout', () => {
       const { sidebar } = renderLayout();
       fireEvent.click(screen.getByRole('button', { name: 'Side navigation toggle' }));
       expect(sidebar()).toHaveClass('pf-m-collapsed');
+    });
+
+    it('starts collapsed when the session stored a collapsed sidebar', () => {
+      window.sessionStorage.setItem(
+        NAV_STATE_KEY,
+        JSON.stringify({ navCollapsed: true })
+      );
+      const { sidebar } = renderLayout();
+      expect(sidebar()).toHaveClass('pf-m-collapsed');
+    });
+
+    it('stores the desktop sidebar state when it is toggled', () => {
+      renderLayout();
+      clickToggle();
+      expect(storedNavState()).toEqual({ navCollapsed: true });
+      clickToggle();
+      expect(storedNavState()).toEqual({ navCollapsed: false });
+    });
+
+    it('does not store the mobile overlay state', () => {
+      pageWidth = MOBILE_WIDTH;
+      const { sidebar } = renderLayout();
+      clickToggle();
+      expect(sidebar()).toHaveClass('pf-m-expanded');
+      expect(storedNavState()).toBeNull();
     });
   });
 });

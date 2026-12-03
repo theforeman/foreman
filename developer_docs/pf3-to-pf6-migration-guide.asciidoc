@@ -98,7 +98,7 @@ Foreman core uses PatternFly 6. For a plugin that already uses PF5:
 * `Modal`, `DualListSelector` and drag and drop are still available from `@patternfly/react-core/deprecated`. Victory charts are imported from `@patternfly/react-charts/victory`.
 * PF6 `Icon` sets its own size and color: use its `size` and `status` props instead of a wrapping `font-size` or `color`.
 * PF6 `Dropdown` and `Select` put `ouiaId` on the menu, which is only rendered while open. Put the id QE looks up on an always-rendered element: `containerOuiaId` on a `Dropdown`, the toggle's `ouiaId` on a `Select`.
-* Check the core exports a plugin uses: some shared components changed while moving to PF6 (for example `DocumentationLink`, `BookmarkItems`, `ActionButtons`, `SelectAllCheckbox`), and the layout's nav collapse Redux actions, selector and `LayoutSessionStorage` were removed in favor of PatternFly's managed sidebar.
+* Check the core exports a plugin uses: some shared components changed while moving to PF6 (for example `DocumentationLink`, `BookmarkItems`, `ActionButtons`, `SelectAllCheckbox`), and the layout's nav collapse Redux actions and selector were removed in favor of PatternFly's managed sidebar (`Page isManagedSidebar`); the desktop collapsed state is still kept in session storage.
 
 '''
 

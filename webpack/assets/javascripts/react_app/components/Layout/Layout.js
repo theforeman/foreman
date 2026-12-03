@@ -11,6 +11,8 @@ import { layoutPropTypes, layoutDefaultProps } from './LayoutHelper';
 import { InstanceBanner } from './components/InstanceBanner';
 import Header from './components/Toolbar/Header';
 import Navigation from './Navigation';
+import PersistSidebarState from './PersistSidebarState';
+import { getIsNavbarCollapsed } from './LayoutSessionStorage';
 import './layout.scss';
 
 const Layout = ({
@@ -37,8 +39,10 @@ const Layout = ({
         mainContainerId="foreman-main-container"
         masthead={<Header data={data} isLoading={isLoading} />}
         id="foreman-page"
+        defaultManagedSidebarIsOpen={!getIsNavbarCollapsed()}
         sidebar={
           <PageSidebar>
+            <PersistSidebarState />
             <PageSidebarBody>
               <Navigation
                 items={items}
