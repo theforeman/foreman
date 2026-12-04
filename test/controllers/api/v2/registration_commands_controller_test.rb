@@ -7,7 +7,7 @@ class Api::V2::RegistrationCommandsControllerTest < ActionController::TestCase
       assert_response :success
       response = ActiveSupport::JSON.decode(@response.body)['registration_command']
 
-      assert_includes response, "curl --silent --show-error   'http://test.host/register'"
+      assert_includes response, "curl --silent --show-error   'http://test.host/api/register'"
       assert_includes response, "--header 'Authorization: Bearer"
     end
 
@@ -50,7 +50,7 @@ class Api::V2::RegistrationCommandsControllerTest < ActionController::TestCase
       assert_response :success
 
       response = ActiveSupport::JSON.decode(@response.body)['registration_command']
-      assert_includes response, "curl --silent --show-error  --insecure '#{proxy.url}/register'"
+      assert_includes response, "curl --silent --show-error  --insecure '#{proxy.url}/api/register'"
     end
 
     test 'os without host_init_config template' do
@@ -75,7 +75,7 @@ class Api::V2::RegistrationCommandsControllerTest < ActionController::TestCase
       assert_response :success
 
       response = ActiveSupport::JSON.decode(@response.body)['registration_command']
-      assert_includes response, "wget --no-verbose --no-hsts --output-document -  'http://test.host/register?download_utility=wget'"
+      assert_includes response, "wget --no-verbose --no-hsts --output-document -  'http://test.host/api/register?download_utility=wget'"
       assert_includes response, "--header 'Authorization: Bearer"
     end
 
@@ -89,7 +89,7 @@ class Api::V2::RegistrationCommandsControllerTest < ActionController::TestCase
       assert_response :success
 
       response = ActiveSupport::JSON.decode(@response.body)['registration_command']
-      assert_includes response, "wget --no-verbose --no-hsts --output-document - --no-check-certificate 'http://test.host/register?download_utility=wget'"
+      assert_includes response, "wget --no-verbose --no-hsts --output-document - --no-check-certificate 'http://test.host/api/register?download_utility=wget'"
       assert_includes response, "--header 'Authorization: Bearer"
     end
   end

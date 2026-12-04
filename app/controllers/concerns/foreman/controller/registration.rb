@@ -96,9 +96,9 @@ module Foreman::Controller::Registration
 
   def registration_url
     uri = if params[:url].present?
-            URI.join(params[:url], '/register')
+            URI.join(params[:url], '/api/register')
           else
-            URI(register_url)
+            URI(api_register_url)
           end
 
     return uri if uri.scheme && uri.host
