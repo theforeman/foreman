@@ -8,6 +8,26 @@ class Api::V2::RegistrationControllerTest < ActionController::TestCase
       assert_equal @response.body, templates(:global_registration).template
     end
 
+    test "should detect deprecated /register path" do
+      @request.path = '/register'
+      assert @controller.send(:legacy_register_path?)
+
+      @request.path = '/api/register'
+      refute @controller.send(:legacy_register_path?)
+    end
+
+    test "should warn when using deprecated /register path" do
+      @controller.stubs(:legacy_register_path?).returns(true)
+      Foreman::Deprecation.expects(:api_deprecation_warning).with(regexp_matches(%r{/register endpoint is deprecated}))
+      @controller.send(:warn_legacy_register_path)
+    end
+
+    test "should not warn when using /api/register path" do
+      @controller.stubs(:legacy_register_path?).returns(false)
+      Foreman::Deprecation.expects(:api_deprecation_warning).with(regexp_matches(%r{/register endpoint is deprecated})).never
+      @controller.send(:warn_legacy_register_path)
+    end
+
     test "should render not_found" do
       Setting[:default_global_registration_item] = ""
       get :global
@@ -38,7 +58,7 @@ class Api::V2::RegistrationControllerTest < ActionController::TestCase
       assert_equal hostgroups(:common), vars[:hostgroup]
       assert_equal operatingsystems(:centos5_3), vars[:operatingsystem]
       assert_equal users(:admin), vars[:user]
-      assert_equal register_url, vars[:registration_url].to_s
+      assert_equal api_register_url, vars[:registration_url].to_s
       assert_equal 'wget', vars[:download_utility].to_s
     end
 
@@ -92,28 +112,28 @@ class Api::V2::RegistrationControllerTest < ActionController::TestCase
         url = 'http://example.com'
         get :global, params: { url: url }, session: set_session_user
         assert_response :success
-        assert_equal "#{url}/register", assigns(:global_registration_vars)[:registration_url].to_s
+        assert_equal "#{url}/api/register", assigns(:global_registration_vars)[:registration_url].to_s
       end
 
       test 'with https protocol' do
         url = 'https://example.com'
         get :global, params: { url: url }, session: set_session_user
         assert_response :success
-        assert_equal "#{url}/register", assigns(:global_registration_vars)[:registration_url].to_s
+        assert_equal "#{url}/api/register", assigns(:global_registration_vars)[:registration_url].to_s
       end
 
       test 'with port' do
         url = 'https://example.com:0'
         get :global, params: { url: url }, session: set_session_user
         assert_response :success
-        assert_equal "#{url}/register", assigns(:global_registration_vars)[:registration_url].to_s
+        assert_equal "#{url}/api/register", assigns(:global_registration_vars)[:registration_url].to_s
       end
 
       test 'with path' do
         url = 'https://example.com/this-path-should-not-be-here'
         get :global, params: { url: url }, session: set_session_user
         assert_response :success
-        assert_equal 'https://example.com/register', assigns(:global_registration_vars)[:registration_url].to_s
+        assert_equal 'https://example.com/api/register', assigns(:global_registration_vars)[:registration_url].to_s
       end
 
       test 'with RAILS_RELATIVE_URL_ROOT' do
@@ -121,7 +141,7 @@ class Api::V2::RegistrationControllerTest < ActionController::TestCase
         url = 'https://example.com'
         get :global, params: { url: url }, session: set_session_user
         assert_response :success
-        assert_equal "#{url}/register", assigns(:global_registration_vars)[:registration_url].to_s
+        assert_equal "#{url}/api/register", assigns(:global_registration_vars)[:registration_url].to_s
       end
     end
 

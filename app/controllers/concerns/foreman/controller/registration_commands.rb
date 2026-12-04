@@ -28,11 +28,11 @@ module Foreman::Controller::RegistrationCommands
   end
 
   def registration_url(proxy = nil)
-    return global_registration_url unless proxy
+    return api_register_url unless proxy
 
     url = proxy.setting('Registration', 'registration_url').presence || proxy.url
 
-    "#{url}/register"
+    "#{url}/api/register"
   end
 
   def invalid_expiration_error
