@@ -2,6 +2,8 @@ require 'test_helper'
 
 class UsersHelperTest < ActionView::TestCase
   include UsersHelper
+  include ApplicationHelper
+  include AuthorizeHelper
 
   def setup
     @user = FactoryBot.build(:user)
@@ -38,6 +40,27 @@ class UsersHelperTest < ActionView::TestCase
     refute notification.skippable?
 
     assert_nil mail_notification_options(notification, form_builder_for(notification))
+  end
+
+  test "user_action_buttons omits delete for the current user" do
+    user = FactoryBot.create(:user, :with_mail, :admin)
+    as_user user do
+      stubs(:session).returns({})
+      stubs(:authorizer).returns(Authorizer.new(User.current))
+      result = user_action_buttons(user)
+      assert_nil result
+    end
+  end
+
+  test "user_action_buttons includes delete for another user" do
+    other = FactoryBot.create(:user, :with_mail)
+    as_admin do
+      stubs(:session).returns({})
+      stubs(:authorizer).returns(Authorizer.new(User.current))
+      result = user_action_buttons(other)
+      assert_match(/Delete/, result.to_s)
+      assert_includes result.to_s, user_path(other)
+    end
   end
 
   private

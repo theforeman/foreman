@@ -248,6 +248,15 @@ class UsersControllerTest < ActionController::TestCase
     assert_equal @request.flash[:warning][:link], { text: _("Logout"), href: logout_users_url }
   end
 
+  test "index does not show delete for the current user" do
+    user = users(:admin)
+    other = users(:one)
+    get :index, session: set_session_user.merge(:user => user.id)
+    assert_response :success
+    assert_select "a[data-method=delete][href=?]", user_path(user), false
+    assert_select "a[data-method=delete][href=?]", user_path(other)
+  end
+
   test 'user with viewer rights should fail to edit a user' do
     get :edit, params: { :id => users(:admin).id }
     assert_response 404
