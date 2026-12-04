@@ -13,12 +13,17 @@ module UINotifications
         return result
       end
 
-      result = { notifications: notifications }.to_json
+      result = uncached_payload
 
       logger.debug("Cache Miss: notification, writing cache for #{cache_key}")
       cache.write(cache_key, result, { raw: true, expires_in: cache_expiry })
 
       result
+    end
+
+    # Broadcasts must not repopulate the cache after it has been invalidated.
+    def uncached_payload
+      { notifications: notifications }.to_json
     end
 
     def clear

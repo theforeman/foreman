@@ -33,7 +33,7 @@ class NotificationRecipient < ApplicationRecord
 
     # Broadcast notification update via Action Cable
     begin
-      payload_json = cache_handler.payload
+      payload_json = cache_handler.uncached_payload
       user = User.unscoped.find_by(id: user_id)
 
       if user
