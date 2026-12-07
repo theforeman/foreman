@@ -206,10 +206,7 @@ const RegistrationCommandsPage = () => {
           ouiaId="register-host-documentation-button"
           component="a"
           className="btn-docs"
-          href={getDocsURL(
-            'Managing_Hosts',
-            'registering-a-host_managing-hosts'
-          )}
+          href={getDocsURL('Managing_Hosts', 'register-hosts-to-foreman')}
           rel="noreferrer"
           target="_blank"
           variant="secondary"
