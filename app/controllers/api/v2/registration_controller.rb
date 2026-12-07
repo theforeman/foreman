@@ -5,6 +5,13 @@ module Api
       include Foreman::Controller::Registration
       include Foreman::Controller::Parameters::Registration
 
+      resource_description do
+        api_version 'v2'
+        api_base_url ''
+      end
+
+      before_action :warn_legacy_register_path
+
       rescue_from ActiveRecord::RecordNotFound do |error|
         logger.info "#{error.message} (#{error.class})"
         not_found(error.message)
@@ -14,7 +21,8 @@ module Api
         render_error(error.message, status: :unprocessable_entity)
       end
 
-      api :GET, '/register', N_('Render Global registration template')
+      api :GET, '/api/register', N_('Render Global registration template')
+      api :GET, '/register', N_('Render Global registration template'), deprecated: true
       param :organization_id, :number, desc: N_("ID of the Organization to register the host in. Takes precedence over the `organization` parameter")
       param :organization, String, desc: N_("Title of the Organization to register the host in")
       param :location_id, :number, desc: N_("ID of the Location to register the host in. Takes precedence over the `location` parameter")
@@ -50,7 +58,8 @@ module Api
         render plain: @provisioning_template.render(variables: @global_registration_vars).html_safe
       end
 
-      api :POST, "/register", N_("Find or create a host and render the 'Host initial configuration' template")
+      api :POST, '/api/register', N_("Find or create a host and render the 'Host initial configuration' template")
+      api :POST, '/register', N_("Find or create a host and render the 'Host initial configuration' template"), deprecated: true
       param :host, Hash, required: true, action_aware: true do
         param :name, String, required: true
         param :location_id, :number, required: true
@@ -115,6 +124,20 @@ module Api
       end
 
       private
+
+      def warn_legacy_register_path
+        return unless legacy_register_path?
+
+        Foreman::Deprecation.api_deprecation_warning(
+          "The /register endpoint is deprecated and will be removed in a future release. Use /api/register instead."
+        )
+      end
+
+      def legacy_register_path?
+        # Route helpers return /register without a trailing slash; requests may include one.
+        path = request.path.delete_suffix('/')
+        path == legacy_register_path || path == legacy_host_register_path
+      end
 
       def check_media_type
         return super if action_name != 'host'
