@@ -1,0 +1,43 @@
+#!/bin/sh
+
+set -eu
+
+usage() {
+  echo "Usage: $0 INSTANCE" >&2
+  exit 64
+}
+
+[ "$#" -eq 1 ] || usage
+
+case "$1" in
+  ''|*[!A-Za-z0-9_-]*)
+    echo "Invalid worker instance: $1" >&2
+    exit 64
+    ;;
+esac
+
+config="/etc/foreman/dynflow/$1.yml"
+if [ ! -f "$config" ] && [ -f /etc/foreman/dynflow.yml ]; then
+  config=/etc/foreman/dynflow.yml
+  case "$1" in
+    orchestrator) default_queues=dynflow_orchestrator; default_concurrency=1 ;;
+    worker) default_queues=default,remote_execution; default_concurrency=10 ;;
+    # Match the per-instance defaults shipped by Foremanctl.
+    worker-hosts-queue) default_queues=hosts_queue; default_concurrency=5 ;;
+    *) default_queues=$1; default_concurrency=10 ;;
+  esac
+  case ${FOREMAN_DYNFLOW_QUEUES:-} in
+    *[![:space:]]*) ;;
+    *) FOREMAN_DYNFLOW_QUEUES=$default_queues ;;
+  esac
+  case ${FOREMAN_DYNFLOW_CONCURRENCY:-} in
+    *[![:space:]]*) ;;
+    *) FOREMAN_DYNFLOW_CONCURRENCY=$default_concurrency ;;
+  esac
+  export FOREMAN_DYNFLOW_QUEUES FOREMAN_DYNFLOW_CONCURRENCY
+fi
+
+exec sidekiq \
+  -e "${RAILS_ENV:-production}" \
+  -r /usr/share/foreman/extras/dynflow-sidekiq.rb \
+  -C "$config"
