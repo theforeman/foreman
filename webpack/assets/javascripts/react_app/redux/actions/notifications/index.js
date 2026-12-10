@@ -12,10 +12,10 @@ import {
   stopInterval,
   withInterval,
 } from '../../middlewares/IntervalMiddleware';
-import { DEFAULT_INTERVAL } from './constants';
+import { FALLBACK_POLLING_INTERVAL } from './constants';
 import { HTTP_STATUS_CODES } from '../../../constants';
 
-const interval = process.env.NOTIFICATIONS_POLLING || DEFAULT_INTERVAL;
+const interval = process.env.NOTIFICATIONS_POLLING || FALLBACK_POLLING_INTERVAL;
 
 const handleNotificationPollingError = error => {
   if (error.response?.status === HTTP_STATUS_CODES.UNAUTHORIZED) {
@@ -23,6 +23,14 @@ const handleNotificationPollingError = error => {
     reloadPage();
   }
 };
+
+// One-time fetch without polling (for use with Action Cable)
+export const fetchNotifications = () =>
+  get({
+    key: NOTIFICATIONS,
+    url: NOTIFICATIONS_URL,
+    handleError: handleNotificationPollingError,
+  });
 
 export const startNotificationsPolling = () =>
   withInterval(
