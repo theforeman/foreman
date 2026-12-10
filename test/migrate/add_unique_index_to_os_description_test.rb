@@ -62,6 +62,36 @@ class AddUniqueIndexToOsDescriptionTest < ActiveSupport::TestCase
       refute Operatingsystem.exists?(:title => 'Shared Title Desc', :description => nil)
     end
 
+    test 'truncates a regenerated title to the column length' do
+      long_name = 'N' * 253
+      keeper = Operatingsystem.create!(:name => 'TruncKeeper', :major => '1', :minor => '0')
+      loser = Operatingsystem.create!(:name => long_name, :major => '1', :minor => '0',
+        :description => 'Trunc Desc')
+      keeper.update_column(:description, 'Trunc Desc')
+
+      migrate_up
+
+      loser.reload
+      assert_nil loser.description
+      assert_equal "#{long_name} 1", loser.title
+      assert_equal Operatingsystem.columns_hash['title'].limit, loser.title.length
+    end
+
+    test 'refuses a truncated title that is already taken' do
+      long_name = 'N' * 253
+      taken_title = "#{long_name} 1"
+      Operatingsystem.create!(:name => 'TruncTitleHolder', :major => '9', :minor => '0',
+        :description => taken_title)
+      keeper = Operatingsystem.create!(:name => 'TruncTitleKeeper', :major => '1', :minor => '0')
+      loser = Operatingsystem.create!(:name => long_name, :major => '1', :minor => '0',
+        :description => 'Trunc Coll Desc')
+      keeper.update_column(:description, 'Trunc Coll Desc')
+
+      error = assert_raises(ActiveRecord::MigrationError) { migrate_up }
+      assert_match(/#{loser.id} -> #{Regexp.escape(taken_title)} already taken/, error.message)
+      assert_equal 'Trunc Coll Desc', loser.reload.description
+    end
+
     test 'leaves a title alone when it was not derived from the description' do
       keeper = Operatingsystem.create!(:name => 'PlainKeeper', :major => '1', :minor => '0')
       loser = Operatingsystem.create!(:name => 'PlainLoser', :major => '2', :minor => '0')
