@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import PropTypes from 'prop-types';
 import {
+  Alert,
   ClipboardCopy,
   ClipboardCopyVariant,
   Button,
@@ -15,6 +16,7 @@ import { translate as __ } from '../../../../../../common/I18n';
 import { useAPI } from '../../../../../../common/hooks/API/APIHooks';
 import SkeletonLoader from '../../../../../common/SkeletonLoader';
 import { STATUS } from '../../../../../../constants';
+import { getAPIErrorMessage } from '../../../../../../redux/API/APIHelpers';
 import { useForemanSettings } from '../../../../../../Root/Context/ForemanContext';
 
 export const ReviewModal = ({
@@ -27,6 +29,9 @@ export const ReviewModal = ({
   const [showSafe, setShowSafe] = useState(true);
   const url = `/unattended/${template.kind}?force_safemode=${showSafe}&hostname=${hostName}`;
   const { response, status } = useAPI('get', url);
+  const errorMessage =
+    status === STATUS.ERROR ? getAPIErrorMessage(response)?.trim() : undefined;
+
   return (
     <Modal
       ouiaId="review-modal"
@@ -99,6 +104,17 @@ export const ReviewModal = ({
       <SkeletonLoader
         skeletonProps={{ count: 10 }}
         status={status || STATUS.PENDING}
+        errorNode={
+          <Alert
+            ouiaId="template-preview-error"
+            variant="danger"
+            title={__('Unable to load provisioning template')}
+            isInline
+            isLiveRegion
+          >
+            {errorMessage}
+          </Alert>
+        }
       >
         {response && (
           <ClipboardCopy
