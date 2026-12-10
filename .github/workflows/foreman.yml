@@ -40,6 +40,9 @@ jobs:
       BUNDLE_WITHOUT: assets:console:development:dynflow_sidekiq:ec2:journald:jsonp:libvirt:openid:openstack:redis:service:telemetry:vmware
     steps:
       - uses: actions/checkout@v7
+        with:
+          # Include the first parent of the pull request merge commit for review.
+          fetch-depth: 2
       - run: sudo apt-get update
       - run: sudo apt-get -qq -y install libcap-dev
       - name: Setup Ruby
@@ -49,6 +52,9 @@ jobs:
           bundler-cache: true
       - name: Run rubocop
         run: bundle exec rubocop -P
+      - name: Review changed Ruby code
+        if: github.event_name == 'pull_request'
+        run: bundle exec ruby script/lint/review_ruby_changes.rb HEAD^1 HEAD
 
   tests:
     name: "${{ matrix.task }} - Ruby ${{ matrix.ruby }} and Node ${{ matrix.node }} on PostgreSQL ${{ matrix.postgresql }}"
