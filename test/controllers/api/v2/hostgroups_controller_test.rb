@@ -28,6 +28,43 @@ class Api::V2::HostgroupsControllerTest < ActionController::TestCase
     assert_empty hostgroups['results'].select { |h| h.has_key?('parameters') }
   end
 
+  test "should get thin index without evaluating inherited attributes" do
+    expected = Hostgroup.unscoped.reorder(:title).distinct.pluck(:id, :name, :title).map do |id, name, title|
+      { 'id' => id, 'name' => name, 'title' => title }
+    end
+    Hostgroup.any_instance.expects(:nested).never
+
+    get :index, params: { :thin => true, :per_page => :all }
+
+    assert_response :success
+    response = ActiveSupport::JSON.decode(@response.body)
+    assert_equal expected, response['results']
+    assert response['results'].all? { |hostgroup| hostgroup.keys.sort == %w[id name title] }
+  end
+
+  test "should keep full index when thin is explicitly false" do
+    get :index, params: { :thin => 'false' }
+
+    assert_response :success
+    response = ActiveSupport::JSON.decode(@response.body)
+    assert response['results'].present?
+    assert response['results'].first.key?('operatingsystem_id')
+  end
+
+  test "should preserve explicit thin index order before paginating" do
+    first = FactoryBot.create(:hostgroup, :name => 'A thin ordering group')
+    FactoryBot.create(:hostgroup, :name => 'Z thin ordering group')
+    search = 'name ~ "thin ordering group"'
+
+    get :index, params: { :thin => true, :search => search, :order => 'name DESC', :per_page => 1, :page => 2 }
+
+    assert_response :success
+    response = ActiveSupport::JSON.decode(@response.body)
+    assert_equal 2, response['subtotal']
+    assert_equal [first.id], response['results'].pluck('id')
+    assert_equal %w[id name title], response['results'].first.keys.sort
+  end
+
   test "should get index with parameters" do
     get :index, params: { :include => ['parameters'] }
     assert_response :success
