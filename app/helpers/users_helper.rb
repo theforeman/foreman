@@ -53,11 +53,17 @@ module UsersHelper
       end
     end
 
-    delete_btn = display_delete_if_authorized(
-      hash_for_user_path(:id => user).merge(:auth_object => user, :authorizer => authorizer),
-      :data => { :confirm => _("Delete %s?") % user.name })
+    buttons = additional_actions
+    # The currently logged in user cannot be deleted (see UsersController#destroy),
+    # so do not offer the action for that user at all.
+    if user != User.current
+      delete_btn = display_delete_if_authorized(
+        hash_for_user_path(:id => user).merge(:auth_object => user, :authorizer => authorizer),
+        :data => { :confirm => _("Delete %s?") % user.name })
+      buttons = [display_delete_unless_impersonator(delete_btn, user)] + additional_actions
+    end
 
-    action_buttons(*([display_delete_unless_impersonator(delete_btn, user)] + additional_actions))
+    action_buttons(*buttons) if buttons.any?
   end
 
   def display_delete_unless_impersonator(link, user)
