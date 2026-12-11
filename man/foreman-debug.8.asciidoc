@@ -32,29 +32,28 @@ Use the *foreman-debug* tool to generate a tarball with your configuration and
 recent logs and send it to developers for further investigation. Note that
 passwords and tokens are filtered out, but the tarball still can contain
 *sensitive information*. For this reason it is recommended to send directly to
-the developers, and not publicly on the mailing list for production instances.
+the developers, and not publicly on the community forum for production instances.
 
 OPTIONS
 -------
 
 The following options are available:
 
-  -d DIR  Directory to place the tarball in (default /tmp/foreman-XYZ)
+  -d DIR  Directory to place the tarball in (default /var/tmp/foreman-XYZ)
   -g      Skip generic info (CPU, memory, firewall etc.)
   -a      Do not generate a tarball from the resulting directory
   -s SIZE Maximum log set size in MB (current and rotated files, default 10 MB)
   -j PRG  Filter with provided program when creating a tarball
-  -p      Additionally print all passwords which are being filtered
+  -p      Additionally print filtered patterns
   -q      Quiet mode
   -v      Verbose mode
-  -u      Upload tarball
   -h      Shows this message
 
 CONFIGURATION
 -------------
 
 Additional configuration can be provided via configuration file that must be
-stored as /etc/foreman/foreman-debug.conf. The file has shell syntax and the
+stored as /usr/share/foreman/config/foreman-debug.conf. The file has shell syntax and the
 following environment variables can be defined:
 
  - DIR: Directory to place the tarball in (string)
@@ -62,13 +61,10 @@ following environment variables can be defined:
  - NOTAR:  Do not create tarballs (0 or 1)
  - MAXSIZE: Maximum log set size in bytes (integer)
  - COMPRESS: Compress program to pipe the tarball through (string)
- - PRINTPASS: Print passwords which are filtered out to stdout (0 or 1)
+ - PRINTPASS: Print matching lines after filtering to stdout (0 or 1)
  - QUIET: Quiet mode (0 or 1)
  - VERBOSE: Verbose mode (0 or 1)
  - DEBUG: Debug mode (0 or 1)
- - UPLOAD: Upload tarball after each run (0 or 1)
- - UPLOAD_DISABLED: Permanently disable upload feature (0 or 1)
- - FILTER_WORDS: Tokens that are filtered out (shell array)
 
 Most of the configured options are default values and can be overridden by
 command line options, others are unique and can only be set via the
@@ -82,5 +78,5 @@ SEE ALSO
 GETTING HELP
 ------------
 
-For support, please see http://theforeman.org/support.html, the
-foreman-users@googlegroups.com mailing list or #theforeman on Libera.Chat.
+For support, please see https://theforeman.org/support.html or
+https://community.theforeman.org.
