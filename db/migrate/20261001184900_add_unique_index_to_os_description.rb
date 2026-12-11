@@ -4,8 +4,9 @@ class AddUniqueIndexToOsDescription < ActiveRecord::Migration[7.0]
   BLANK_DESCRIPTION = "description ~ '^\\s*$'".freeze
 
   # The title OperatingSystemNaming#set_title derives when there is no description.
-  FULLNAME = "os.name || ' ' || os.major || " \
-             "CASE WHEN os.minor IS NULL OR os.minor = '' THEN '' ELSE '.' || os.minor END".freeze
+  # generate_title truncates it to 255 characters to fit the title column.
+  FULLNAME = "LEFT(os.name || ' ' || os.major || " \
+             "CASE WHEN os.minor IS NULL OR os.minor = '' THEN '' ELSE '.' || os.minor END, 255)".freeze
 
   # Rows the dedup below demotes whose title came from the description they lose.
   # Left alone, such a row stays reachable through find_by_attributes' title
