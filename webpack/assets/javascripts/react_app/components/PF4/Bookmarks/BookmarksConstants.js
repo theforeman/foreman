@@ -1,3 +1,5 @@
-export const BOOKMARKS = 'BOOKMARKS';
-export const BOOKMARKS_FORM_SUBMITTED_SUCCESS =
-  'BOOKMARKS_FORM_SUBMITTED_SUCCESS';
+import { deprecate } from '../../../common/DeprecationService';
+
+deprecate('components/PF4/Bookmarks/BookmarksConstants', 'components/PF/Bookmarks/BookmarksConstants', '5.5');
+
+export * from '../../PF/Bookmarks/BookmarksConstants';

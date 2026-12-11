@@ -1,14 +1,9 @@
-import URI from 'urijs';
-import { get } from '../../../redux/API';
-import { BOOKMARKS } from './BookmarksConstants';
+import { deprecate } from '../../../common/DeprecationService';
 
-export const getBookmarks = (url, controller) => {
-  const uri = new URI(url);
-  // eslint-disable-next-line camelcase
-  uri.setSearch({ search: `controller=${controller}`, per_page: 'all' });
+deprecate(
+  'components/PF4/Bookmarks/BookmarksActions',
+  'components/PF/Bookmarks/BookmarksActions',
+  '5.5'
+);
 
-  return get({
-    url: uri.toString(),
-    key: `${BOOKMARKS}_${controller.toUpperCase()}`,
-  });
-};
+export * from '../../PF/Bookmarks/BookmarksActions';

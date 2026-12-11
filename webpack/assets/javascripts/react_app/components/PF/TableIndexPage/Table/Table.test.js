@@ -137,7 +137,7 @@ describe('Table', () => {
     ).toBeInTheDocument();
     fireEvent.click(screen.getByText('Delete'));
     await act(async () => {
-      jest.advanceTimersByTime(1000); // to handle pf4 table actions popover
+      jest.advanceTimersByTime(1000); // to handle pf table actions popover
     });
   });
 
@@ -164,7 +164,7 @@ describe('Table', () => {
       'true'
     );
     await act(async () => {
-      jest.advanceTimersByTime(1000); // to handle pf4 table actions popover
+      jest.advanceTimersByTime(1000); // to handle pf table actions popover
     });
   });
 
