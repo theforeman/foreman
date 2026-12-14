@@ -1,3 +1,9 @@
-import InlineEdit from './InlineEdit';
+import { deprecate } from '../../../common/DeprecationService';
 
-export default InlineEdit;
+deprecate(
+  'components/PF4/InlineEdit/index',
+  'components/PF/InlineEdit/index',
+  '5.5'
+);
+
+export { default } from '../../PF/InlineEdit/index';

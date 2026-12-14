@@ -1,5 +1,5 @@
 export const initMockStore = {
-  bookmarksPF4: {},
+  bookmarksPF: {},
   hosts: {
     storage: {
       vmware: {
@@ -32,7 +32,6 @@ export const initMockStore = {
   layout: {
     items: [],
     isLoading: false,
-    isCollapsed: false,
   },
   diffModal: {
     isOpen: false,

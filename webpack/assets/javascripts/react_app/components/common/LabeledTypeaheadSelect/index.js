@@ -1,0 +1,1 @@
+export { LabeledTypeaheadSelect } from './LabeledTypeaheadSelect';

@@ -2,13 +2,8 @@ import React, { useState, useEffect, useMemo } from 'react';
 import PropTypes from 'prop-types';
 import { useDispatch, useSelector } from 'react-redux';
 import { FormattedMessage } from 'react-intl';
-import {
-  Modal,
-  Button,
-  TextContent,
-  Text,
-  SelectOption,
-} from '@patternfly/react-core';
+import { Button, Content, SelectOption } from '@patternfly/react-core';
+import { Modal } from '@patternfly/react-core/deprecated';
 import { addToast } from '../../../ToastsList/slice';
 import { translate as __ } from '../../../../common/I18n';
 import { buildBulkRequestBody, bulkErrorToastParams } from '../helpers';
@@ -215,31 +210,29 @@ const BulkReassignHostgroupModal = ({
       key="bulk-reassign-hg-modal"
       ouiaId="bulk-reassign-hg-modal"
     >
-      <TextContent>
-        <Text ouiaId="bulk-reassign-hg-options">
-          <FormattedMessage
-            defaultMessage={__(
-              'Change the host group of {hosts}. Some hosts may already be in your chosen host group.'
-            )}
-            values={{
-              hosts: (
-                <strong>
-                  <FormattedMessage
-                    defaultMessage="{count, plural, one {# {singular}} other {# {plural}}}"
-                    values={{
-                      count: selectedCount,
-                      singular: __('selected host'),
-                      plural: __('selected hosts'),
-                    }}
-                    id="bulk-hg-selected-host-options"
-                  />
-                </strong>
-              ),
-            }}
-            id="bulk-reassign-hg-description"
-          />
-        </Text>
-      </TextContent>
+      <Content component="p" ouiaId="bulk-reassign-hg-options">
+        <FormattedMessage
+          defaultMessage={__(
+            'Change the host group of {hosts}. Some hosts may already be in your chosen host group.'
+          )}
+          values={{
+            hosts: (
+              <strong>
+                <FormattedMessage
+                  defaultMessage="{count, plural, one {# {singular}} other {# {plural}}}"
+                  values={{
+                    count: selectedCount,
+                    singular: __('selected host'),
+                    plural: __('selected hosts'),
+                  }}
+                  id="bulk-hg-selected-host-options"
+                />
+              </strong>
+            ),
+          }}
+          id="bulk-reassign-hg-description"
+        />
+      </Content>
       <SkeletonLoader status={hostgroupStatus} skeletonProps={{ count: 3 }}>
         <HostGroupSelect
           onClear={handleClear}
