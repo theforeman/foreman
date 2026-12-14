@@ -1,6 +1,49 @@
 const fs = require('fs');
 const path = require('path');
 
+// Modules loaded on demand by LazyComponent must not be eagerly exported.
+const lazyLoadedPaths = [
+  'components/PasswordStrength',
+  'components/common/charts/AreaChart/AreaChartImpl',
+  'components/common/charts/BarChart/BarChartImpl',
+  'components/common/charts/DonutChart/DonutChartImpl',
+  'components/Editor',
+  'components/HostDetails',
+  'components/HostsIndex',
+  'components/HostStatuses',
+  'routes/Audits',
+  'routes/Models',
+  'routes/Hosts',
+  'routes/HostDetails',
+  'routes/RegistrationCommands',
+  'routes/HostStatuses',
+  'routes/FiltersForm',
+  'routes/Upgrade',
+];
+
+// Paths shipped plugins import synchronously as foremanReact/* externals.
+const eagerExportExceptions = [
+  'components/HostDetails/ActionsBar/index',
+  'components/HostDetails/CardExpansionContext',
+  'components/HostDetails/consts',
+  'components/HostDetails/DetailsCard/DefaultLoaderEmptyState',
+  'components/HostDetails/Tabs/ReportsTab/helpers',
+  'components/HostDetails/Tabs/ReportsTab/index',
+  'components/HostDetails/Templates/CardItem/CardTemplate/index',
+  'components/HostsIndex/index',
+  'components/HostsIndex/BulkActions/helpers',
+  'components/HostsIndex/Columns/core',
+  'components/HostsIndex/TableRowActions/core',
+  'routes/Hosts/constants',
+];
+
+const isLazyLoaded = relativePath =>
+  !eagerExportExceptions.includes(relativePath) &&
+  lazyLoadedPaths.some(
+    lazyPath =>
+      relativePath === lazyPath || relativePath.startsWith(`${lazyPath}/`)
+  );
+
 function generateExports(directoryPath, exportFileContent = '') {
   fs.readdirSync(directoryPath, { withFileTypes: true }).forEach(dirent => {
     if (
@@ -33,6 +76,9 @@ function generateExports(directoryPath, exportFileContent = '') {
         relativeFilePath = relativeFilePath.substring(
           relativeFilePath.indexOf('react_app') + 'react_app'.length + 1
         );
+        if (isLazyLoaded(relativeFilePath.replace(/\\/g, '/'))) {
+          return;
+        }
         let fileName = relativeFilePath.replace(/\\/g, '/').replace(/\//g, '_'); // replace slashes with underscores
         fileName = fileName.replace(/\./g, ''); // remove dots
 
