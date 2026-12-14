@@ -4,7 +4,7 @@ import { useHistory } from 'react-router-dom';
 import URI from 'urijs';
 import classNames from 'classnames';
 import {
-  Pagination as PF4Pagination,
+  Pagination as PFPagination,
   PaginationVariant,
 } from '@patternfly/react-core';
 import { translate as __ } from '../../common/I18n';
@@ -109,7 +109,7 @@ const Pagination = ({
   });
 
   return (
-    <PF4Pagination
+    <PFPagination
       titles={paginationTitles}
       isCompact={variant === PaginationVariant.top}
       {...props}

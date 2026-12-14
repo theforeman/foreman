@@ -14,7 +14,7 @@ const mockStore = configureMockStore([thunk]);
 jest.spyOn(ReactRedux, 'useDispatch').mockImplementation(() => jest.fn());
 
 // Mock the API hook to return a controlled response
-jest.mock('../PF4/TableIndexPage/Table/TableIndexHooks', () => ({
+jest.mock('../PF/TableIndexPage/Table/TableIndexHooks', () => ({
   useTableIndexAPIResponse: jest.fn(() => ({
     response: {
       results: [
@@ -58,7 +58,7 @@ jest.mock('./TableRowActions/core', () => ({
   getActions: jest.fn(() => []),
 }));
 
-jest.mock('../PF4/TableIndexPage/Table/TableHooks', () => ({
+jest.mock('../PF/TableIndexPage/Table/TableHooks', () => ({
   useBulkSelect: jest.fn(() => ({
     fetchBulkParams: jest.fn(),
     searchQuery: '',
@@ -124,14 +124,14 @@ jest.mock('./ActionKebab', () => ({
 
 // Mock Table to capture the props it receives
 let capturedTableProps = null;
-jest.mock('../PF4/TableIndexPage/Table/Table', () => ({
+jest.mock('../PF/TableIndexPage/Table/Table', () => ({
   Table: props => {
     capturedTableProps = props;
     return <div data-testid="mock-table">Table</div>;
   },
 }));
 
-jest.mock('../PF4/TableIndexPage/TableIndexPage', () => ({
+jest.mock('../PF/TableIndexPage/TableIndexPage', () => ({
   __esModule: true,
   default: ({ children, customToolbarItems }) => (
     <div>

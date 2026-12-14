@@ -2,7 +2,7 @@ import React from 'react';
 import { useHistory, Link } from 'react-router-dom';
 
 import { translate as __ } from '../../../common/I18n';
-import TableIndexPage from '../../../components/PF4/TableIndexPage/TableIndexPage';
+import TableIndexPage from '../../../components/PF/TableIndexPage/TableIndexPage';
 import {
   MODELS_API_PATH,
   MODELS_PATH_NEW,
