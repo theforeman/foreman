@@ -23,6 +23,6 @@ group :development do
   gem 'spring', '4.2.1'
   gem 'benchmark-ips', '>= 2.8.2'
   gem 'foreman'
-  gem('bootsnap', :require => false)
+  gem 'bootsnap', '< 1.27', :require => false # TODO: drop when Ruby 3.1 is the new minimal version
   gem 'graphiql-rails', '~> 1.7'
 end
