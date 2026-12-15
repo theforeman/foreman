@@ -44,6 +44,20 @@ class Foreman::BootloaderUniverse::DownloadTest < ActiveSupport::TestCase
     assert_equal 'bootloader-universe/pxegrub2/ubuntu/26.04/x86_64/boot.iso', requests.second.fetch(:destination)
   end
 
+  test 'adds ownership metadata to extracted archives and Foreman ID to standalone ISO downloads' do
+    os = Debian.new(name: 'Ubuntu', major: '26', minor: '04', id: 123)
+    source = mock('source')
+    source.stubs(prefix_for: 'https://releases.ubuntu.com/')
+    service = Foreman::BootloaderUniverse::Download.new(operatingsystem: os, source: source)
+
+    requests = service.send(:universe_requests_for, source, @architecture)
+    ownership = { targetos: 'ubuntu', release: '26.04', arch: 'x86_64', foreman_id: 123 }
+
+    assert_equal ownership, requests.first.dig(:extract, :universe)
+    assert_equal(123, requests.second[:foreman_id])
+    assert_not requests.second.key?(:universe)
+  end
+
   test 'ubuntu releases without netboot archives are not managed by the universe' do
     os = Debian.new(name: 'Ubuntu', major: '24', minor: '04', release_name: 'noble')
     proxy = mock('proxy')
@@ -145,13 +159,17 @@ class Foreman::BootloaderUniverse::DownloadTest < ActiveSupport::TestCase
   end
 
   test 'dispatches universe requests only to selected capable proxies' do
+    @os.id = 123
     service = service_with_source
     proxy = mock('proxy')
     proxy.stubs(id: 42, url: 'https://proxy.example.test')
     service.stubs(:selected_proxies).returns([proxy])
     Foreman::BootloaderUniverse::Download.stubs(:universe_capable?).returns(true)
     ProxyAPI::TFTP.any_instance.expects(:fetch_and_process_json).with do |request|
-      request.dig(:extract, :source) == 'https://mirror.example.test/images/boot.iso'
+      request.dig(:extract, :source) == 'https://mirror.example.test/images/boot.iso' &&
+        request.dig(:extract, :universe) == {
+          targetos: 'redhat', release: '9.6', arch: 'x86_64', foreman_id: 123
+        }
     end.returns(true)
 
     result = service.call

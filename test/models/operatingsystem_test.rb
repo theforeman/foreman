@@ -1,6 +1,8 @@
 require 'test_helper'
 
 class OperatingsystemTest < ActiveSupport::TestCase
+  include ActiveJob::TestHelper
+
   setup do
     User.current = users :admin
   end
@@ -42,7 +44,41 @@ class OperatingsystemTest < ActiveSupport::TestCase
     host.operatingsystem = operating_system
     host.save(:validate => false)
 
-    assert !operating_system.destroy
+    assert_no_enqueued_jobs(only: BootloaderUniverseCleanupJob) do
+      assert !operating_system.destroy
+    end
+  end
+
+  test 'enqueues bootloader universe cleanup after operating system deletion' do
+    operating_system = FactoryBot.create(:operatingsystem, name: 'Debian', major: '12', release_name: 'bookworm')
+    ownership = { targetos: 'debian', release: '12', foreman_id: operating_system.id }
+
+    assert_enqueued_with(job: BootloaderUniverseCleanupJob, args: [ownership]) do
+      operating_system.destroy!
+    end
+  end
+
+  test 'skips enqueueing bootloader universe cleanup when operating system deletion rolls back' do
+    operating_system = FactoryBot.create(:operatingsystem)
+
+    assert_no_enqueued_jobs(only: BootloaderUniverseCleanupJob) do
+      Operatingsystem.transaction do
+        operating_system.destroy!
+        raise ActiveRecord::Rollback
+      end
+    end
+  end
+
+  test 'operating system deletion succeeds when enqueueing bootloader universe cleanup raises' do
+    operating_system = FactoryBot.create(:operatingsystem)
+    error = StandardError.new('Job queue unavailable')
+    BootloaderUniverseCleanupJob.expects(:perform_later).raises(error)
+    Foreman::Logging.expects(:exception).with do |message, exception|
+      message == 'Failed to enqueue bootloader universe cleanup' && exception == error &&
+        ::Logging.ndc.peek == { operatingsystem_id: operating_system.id }
+    end
+
+    assert operating_system.destroy!.destroyed?
   end
 
   # Methods tests

@@ -144,6 +144,20 @@ module Foreman
         end
         raise InvalidRequest, _('This operating system has no bootloader universe recipe') if requests.empty?
 
+        ownership = {
+          targetos: operatingsystem.name.downcase,
+          release: operatingsystem.release,
+          arch: architecture.name,
+          foreman_id: operatingsystem.id,
+        }
+        requests.each do |request|
+          if request[:extract]
+            request[:extract][:universe] = ownership
+          else
+            request[:foreman_id] = ownership[:foreman_id]
+          end
+        end
+
         requests
       end
 
