@@ -78,6 +78,8 @@ class Operatingsystem < ApplicationRecord
                'NXOS'      => %r{NX-OS}i,
                'Xenserver' => %r{XenServer}i }
 
+  UNIVERSE_ARCHITECTURES = %w[x86_64 aarch64].freeze
+
   graphql_type '::Types::Operatingsystem'
 
   apipie :class do

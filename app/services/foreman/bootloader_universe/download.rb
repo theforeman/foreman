@@ -55,7 +55,7 @@ module Foreman
         end
 
         def architectures
-          @operatingsystem.architectures.where(name: 'x86_64').to_a
+          @operatingsystem.architectures.where(name: ::Operatingsystem::UNIVERSE_ARCHITECTURES).to_a
         end
 
         def prefix_for(architecture)
