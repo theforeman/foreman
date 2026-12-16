@@ -4,7 +4,9 @@ import { Icon } from '@patternfly/react-core';
 import { KeyIcon } from '@patternfly/react-icons';
 import PropTypes from 'prop-types';
 import {
+  clearInactivePersonalAccessTokens as clearInactivePersonalAccessTokensAction,
   clearNewPersonalAccessToken,
+  deletePersonalAccessToken as deletePersonalAccessTokenAction,
   getPersonalAccessTokens,
   revokePersonalAccessToken as revokePersonalAccessTokenAction,
 } from './PersonalAccessTokensActions';
@@ -45,6 +47,33 @@ const PersonalAccessTokens = ({ url, canCreate }) => {
     );
   };
 
+  const boundDeletePersonalAccessToken = id => {
+    dispatch(
+      openConfirmModal({
+        title: __('Delete personal access token'),
+        message: __('Do you really want to permanently delete this token?'),
+        confirmButtonText: __('Delete'),
+        isWarning: true,
+        onConfirm: () => dispatch(deletePersonalAccessTokenAction({ url, id })),
+      })
+    );
+  };
+
+  const boundClearInactivePersonalAccessTokens = () => {
+    dispatch(
+      openConfirmModal({
+        title: __('Clear inactive tokens'),
+        message: __(
+          'Permanently delete all revoked and expired personal access tokens for this user?'
+        ),
+        confirmButtonText: __('Clear'),
+        isWarning: true,
+        onConfirm: () =>
+          dispatch(clearInactivePersonalAccessTokensAction({ url })),
+      })
+    );
+  };
+
   return (
     <Fragment>
       <NewPersonalAccessToken
@@ -63,6 +92,9 @@ const PersonalAccessTokens = ({ url, canCreate }) => {
           <PersonalAccessTokensList
             title={__('Inactive Personal Access Tokens')}
             tokens={tokens.filter(token => !token['active?'])}
+            deletePersonalAccessToken={boundDeletePersonalAccessToken}
+            onClearInactive={boundClearInactivePersonalAccessTokens}
+            deletable
           />
         </Fragment>
       ) : (
