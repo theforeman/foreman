@@ -67,6 +67,12 @@ function expireLogs(item, from) {
       success: function(result) {
         $("#logs").html(result);
         activateLogsDataTable();
+        if (from >= 0) {
+          tfm.toastNotifications.notify({
+            message: __('Successfully expired older logs.'),
+            type: 'success'
+          });
+        }
       },
       complete: function(){
         reloadOnAjaxComplete(item);
