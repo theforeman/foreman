@@ -30,16 +30,21 @@ const installedVersion = dep => {
     ? JSON.parse(fs.readFileSync(depPackageJson, 'utf8')).version
     : undefined;
 };
+// Nested copies of these (uuid 8, yup 0.32, reselect 4) get registered beside
+// the top-level packages. Singleton then picks the higher version and warns.
+const unsharedDependencies = new Set(['uuid', 'yup', 'reselect']);
 const shared = isPlugin => {
-  const sharedArr = Object.keys(allDependencies).map(dep => ({
-    [dep]: {
-      eager: !isPlugin, // core should load all dependencies eagerly so they will be available for plugins
-      singleton: true,
-      requiredVersion: allDependencies[dep],
-      version: installedVersion(dep),
-      import: isPlugin ? false : dep,
-    },
-  }));
+  const sharedArr = Object.keys(allDependencies)
+    .filter(dep => !unsharedDependencies.has(dep))
+    .map(dep => ({
+      [dep]: {
+        eager: !isPlugin, // core should load all dependencies eagerly so they will be available for plugins
+        singleton: true,
+        requiredVersion: allDependencies[dep],
+        version: installedVersion(dep),
+        import: isPlugin ? false : dep,
+      },
+    }));
   const reactVersion =
     dependencies.react || devDependencies.react;
   return [
@@ -131,7 +136,9 @@ const commonConfig = function(buildName = 'core', tsConfig = 'tsconfig.json') {
   const config = {};
 
   if (production) {
-    config.devtool = 'source-map';
+    // Emit maps without a sourceMappingURL comment. Snaps do not serve
+    // *_remoteEntry.js.map, and the comment shows up as a devtools 404.
+    config.devtool = 'hidden-source-map';
     config.optimization = {
       moduleIds: 'named',
       splitChunks: false,
