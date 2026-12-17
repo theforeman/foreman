@@ -4,12 +4,14 @@ import {
   ClipboardCopy as PFClipboardCopy,
   ClipboardCopyVariant as PFClipboardCopyVariant,
 } from '@patternfly/react-core';
+import { copyToClipboard } from '../../../common/clipboard';
 import { translate as __ } from '../../../common/I18n';
 
 const ClipboardCopy = ({ text: defaultText, textareaProps }) => (
   <PFClipboardCopy
     hoverTip={__('Copy to clipboard')}
     clickTip={__('Copied to clipboard')}
+    onCopy={copyToClipboard}
     isBlock
     variant={PFClipboardCopyVariant.expansion}
     isExpanded
