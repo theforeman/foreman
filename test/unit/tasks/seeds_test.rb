@@ -75,6 +75,16 @@ class SeedsTest < ActiveSupport::TestCase
     end
   end
 
+  test 'seeds current CentOS installation media defaults' do
+    seed('100-installation_media.rb')
+
+    centos_media = Medium.unscoped.where('name LIKE ?', 'CentOS%').index_by(&:name)
+
+    assert_equal ['CentOS Legacy', 'CentOS Stream'], centos_media.keys.sort
+    assert_equal 'http://mirror.centos.org/centos/$major/os/$arch', centos_media['CentOS Legacy'].path
+    assert_equal 'https://mirror.stream.centos.org/$major-stream/BaseOS/$arch/os', centos_media['CentOS Stream'].path
+  end
+
   test 'populates hidden admin users' do
     assert_difference 'User.unscoped.where(:login => [User::ANONYMOUS_ADMIN, User::ANONYMOUS_API_ADMIN]).count', 2 do
       seed('030-auth_sources.rb', '035-admin.rb')
