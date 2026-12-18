@@ -434,13 +434,11 @@ class User < ApplicationRecord
   # * a parameter-like Hash (eg. :controller => 'projects', :action => 'edit')
   # * a permission Symbol (eg. :edit_project)
   def allowed_to?(action)
-    return false if disabled?
-    return true if admin?
-    if action.is_a?(Hash) || action.is_a?(ActionController::Parameters)
-      action = Foreman::AccessControl.normalize_path_hash(action)
-      return true if editing_self?(action)
-    end
-    cached_roles.detect { |role| role.allowed_to?(action) }.present?
+    allowed_to_in_general?(action) { |role, normalized_action| role.allowed_to?(normalized_action) }
+  end
+
+  def allowed_to_in_taxonomy_scope?(action)
+    allowed_to_in_general?(action) { |role, normalized_action| role.allowed_to_in_taxonomy_scope?(normalized_action) }
   end
 
   def logged?
@@ -616,6 +614,16 @@ class User < ApplicationRecord
   end
 
   private
+
+  def allowed_to_in_general?(action)
+    return false if disabled?
+    return true if admin?
+    if action.is_a?(Hash) || action.is_a?(ActionController::Parameters)
+      action = Foreman::AccessControl.normalize_path_hash(action)
+      return true if editing_self?(action)
+    end
+    cached_roles.detect { |role| yield(role, action) }.present?
+  end
 
   def uncached_taxonomy_and_child_ids(taxonomies)
     klass = taxonomies.to_s.classify.constantize
