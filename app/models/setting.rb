@@ -287,6 +287,6 @@ class Setting < ApplicationRecord
 
     self[:value] = encrypt_field(value)
   rescue URI::InvalidURIError
-    errors.add(:value, _("Invalid URI '#{value}'"))
+    errors.add(:value, _("Invalid URI '%s'") % value)
   end
 end
