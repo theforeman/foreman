@@ -23,6 +23,19 @@ class ProxyAPI::TFTPTest < ActiveSupport::TestCase
     assert api.universe_boot_files_ready?(query)
   end
 
+  test 'removes bootloader universe files for an operating system release' do
+    api = ProxyAPI::TFTP.new(url: 'http://proxy.example.test')
+    path = 'universe_boot_files?targetos=debian&release=12&foreman_id=123'
+    request = mock('delete request')
+    response = mock('response')
+    api.stubs(:resource).returns(request)
+    request.expects(:[]).with(path).returns(request)
+    request.expects(:delete).returns(response)
+    api.expects(:parse).never
+
+    assert api.delete_universe_boot_files(targetos: 'debian', release: '12', foreman_id: 123)
+  end
+
   test 'treats an unavailable readiness endpoint as unready' do
     api = ProxyAPI::TFTP.new(url: 'http://proxy.example.test')
     api.stubs(:get).raises(RestClient::ResourceNotFound)

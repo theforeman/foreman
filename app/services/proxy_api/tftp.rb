@@ -62,6 +62,13 @@ module ProxyAPI
       raise ProxyException.new(url, e, N_("Unable to check TFTP bootloader universe files"))
     end
 
+    def delete_universe_boot_files(args)
+      delete_without_parsing("universe_boot_files", query: args)
+      true
+    rescue => e
+      raise ProxyException.new(url, e, N_("Unable to request TFTP bootloader universe cleanup"))
+    end
+
     # HTTPBoot may use a different root directory from TFTP. Check the public
     # URL before offering the downloaded ISO to an installer.
     def httpboot_file_ready?(file_url)

@@ -44,6 +44,20 @@ class Foreman::BootloaderUniverse::DownloadTest < ActiveSupport::TestCase
     assert_equal 'bootloader-universe/pxegrub2/ubuntu/26.04/x86_64/boot.iso', requests.second.fetch(:destination)
   end
 
+  test 'adds ownership metadata to extracted archives and Foreman ID to standalone ISO downloads' do
+    os = Debian.new(name: 'Ubuntu', major: '26', minor: '04', id: 123)
+    source = mock('source')
+    source.stubs(prefix_for: 'https://releases.ubuntu.com/')
+    service = Foreman::BootloaderUniverse::Download.new(operatingsystem: os, source: source)
+
+    requests = service.send(:universe_requests_for, source, @architecture)
+    ownership = { targetos: 'ubuntu', release: '26.04', arch: 'x86_64', foreman_id: 123 }
+
+    assert_equal ownership, requests.first.dig(:extract, :universe)
+    assert_equal(123, requests.second[:foreman_id])
+    assert_not requests.second.key?(:universe)
+  end
+
   test 'ubuntu releases without netboot archives are not managed by the universe' do
     os = Debian.new(name: 'Ubuntu', major: '24', minor: '04', release_name: 'noble')
     proxy = mock('proxy')
@@ -77,8 +91,52 @@ class Foreman::BootloaderUniverse::DownloadTest < ActiveSupport::TestCase
     assert Foreman::BootloaderUniverse::Download.universe_capable?(proxy, @os)
   end
 
+  test 'Red Hat extracts arm64 boot files using the aa64 EFI filenames' do
+    architecture = Architecture.new(name: 'aarch64')
+    request = @os.bootloader_universe_requests(source_prefix: 'https://mirror.example.test/rhel/9.6/', architecture: architecture).sole.fetch(:extract)
+    directory = 'bootloader-universe/pxegrub2/redhat/9.6/aarch64'
+
+    assert_equal 'EFI/BOOT/grubaa64.efi', request[:files]["#{directory}/grubaa64.efi"]
+    assert_equal 'EFI/BOOT/BOOTAA64.EFI', request[:files]["#{directory}/shimaa64.efi"]
+    assert_equal 'images/pxeboot/vmlinuz', request[:files]["#{directory}/vmlinuz"]
+    assert_equal 'images/pxeboot/initrd.img', request[:files]["#{directory}/initrd.img"]
+  end
+
+  test 'Debian arm64 uses arm64 archive paths and aa64 EFI filenames' do
+    os = Debian.new(name: 'Debian', major: '12', release_name: 'bookworm')
+    architecture = Architecture.new(name: 'aarch64')
+    request = os.bootloader_universe_requests(source_prefix: 'https://deb.example.test/debian', architecture: architecture).sole.fetch(:extract)
+    directory = 'bootloader-universe/pxegrub2/debian/12/aarch64'
+
+    assert_equal 'https://deb.example.test/debian/dists/bookworm/main/installer-arm64/current/images/netboot/netboot.tar.gz', request[:source]
+    assert_equal 'arm64', os.bootloader_source_architecture(architecture)
+    assert_equal 'debian-installer/arm64/bootnetaa64.efi', request[:files]["#{directory}/shimaa64.efi"]
+    assert_equal 'debian-installer/arm64/grubaa64.efi', request[:files]["#{directory}/grubaa64.efi"]
+  end
+
+  test 'Ubuntu arm64 uses arm64 source archives and EFI filenames' do
+    os = Debian.new(name: 'Ubuntu', major: '26', minor: '04')
+    architecture = Architecture.new(name: 'aarch64')
+    requests = os.bootloader_universe_requests(source_prefix: 'https://releases.ubuntu.com/', architecture: architecture)
+    directory = 'bootloader-universe/pxegrub2/ubuntu/26.04/aarch64'
+
+    assert_equal 'https://releases.ubuntu.com/26.04/ubuntu-26.04-netboot-arm64.tar.gz', requests.first.dig(:extract, :source)
+    assert_equal "#{directory}/grubaa64.efi", requests.first.dig(:extract, :files).key('arm64/grubaa64.efi')
+    assert_equal 'https://releases.ubuntu.com/26.04/ubuntu-26.04-live-server-arm64.iso', requests.second[:source]
+  end
+
   test 'unsupported architectures have no universe recipe' do
-    assert_empty @os.bootloader_universe_requests(source_prefix: 'https://mirror.example.test', architecture: Architecture.new(name: 'aarch64'))
+    assert_empty @os.bootloader_universe_requests(source_prefix: 'https://mirror.example.test', architecture: Architecture.new(name: 'ppc64le'))
+  end
+
+  test 'medium source uses the supported operating system architectures' do
+    relation = mock('architecture relation')
+    assert_equal %w[x86_64 aarch64], Operatingsystem::UNIVERSE_ARCHITECTURES
+    architectures = Operatingsystem::UNIVERSE_ARCHITECTURES.map { |name| Architecture.new(name: name) }
+    @os.expects(:architectures).returns(relation)
+    relation.expects(:where).with(name: Operatingsystem::UNIVERSE_ARCHITECTURES).returns(architectures)
+
+    assert_equal architectures, Foreman::BootloaderUniverse::Download::MediumSource.new(@os, nil).architectures
   end
 
   test 'medium source uses BootPath and expands source architecture' do
@@ -101,13 +159,17 @@ class Foreman::BootloaderUniverse::DownloadTest < ActiveSupport::TestCase
   end
 
   test 'dispatches universe requests only to selected capable proxies' do
+    @os.id = 123
     service = service_with_source
     proxy = mock('proxy')
     proxy.stubs(id: 42, url: 'https://proxy.example.test')
     service.stubs(:selected_proxies).returns([proxy])
     Foreman::BootloaderUniverse::Download.stubs(:universe_capable?).returns(true)
     ProxyAPI::TFTP.any_instance.expects(:fetch_and_process_json).with do |request|
-      request.dig(:extract, :source) == 'https://mirror.example.test/images/boot.iso'
+      request.dig(:extract, :source) == 'https://mirror.example.test/images/boot.iso' &&
+        request.dig(:extract, :universe) == {
+          targetos: 'redhat', release: '9.6', arch: 'x86_64', foreman_id: 123
+        }
     end.returns(true)
 
     result = service.call
