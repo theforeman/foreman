@@ -2,10 +2,6 @@ module Facets
   module ModelExtensionsBase
     extend ActiveSupport::Concern
 
-    included do
-      include InstanceMethods
-    end
-
     module ClassMethods
       def configure_facet(facet_type, base_model_symbol, base_model_id_field, &block)
         config = OpenStruct.new(
@@ -94,56 +90,49 @@ module Facets
       end
     end
 
-    # define instance methods in a module, so they will be set
-    # even for models that do not include this module directly
-    # like in case Hostgroup -> HostgroupExtensions -> ModelExtensionsBase
-    module InstanceMethods
-      def attributes
-        hash = super
+    def attributes
+      hash = super
 
-        # include all facet attributes by default
-        facet_definitions.each do |definition|
-          facet = definition.facet_record_for(self)
-          next unless facet
-          hash["#{definition.name}_attributes"] = facet.attributes.reject { |key| %w(created_at updated_at).include? key }
-        end
-        hash
+      # include all facet attributes by default
+      facet_definitions.each do |definition|
+        facet = definition.facet_record_for(self)
+        next unless facet
+        hash["#{definition.name}_attributes"] = facet.attributes.reject { |key| %w(created_at updated_at).include? key }
       end
-
-      def facets
-        facet_definitions.map { |definition| definition.facet_record_for(self) }.compact
-      end
-
-      # This method will return array of all definitions registered for this model.
-      # output will look like:
-      #   => [Facets.registered_facets[:puppet].configuration_for(:host), Facets.registered_facets[:content].configuration_for(:host)]
-      def facet_definitions
-        entries = []
-        self.class.facet_configurations.each do |config|
-          entries.concat(Facets.facets_for_type(config.facet_type))
-        end
-        entries
-      end
-
-      private
-
-      # Overrides ActiveRecord::NestedAttributes#call_reject_if
-      # we want to reject empty attributes only for new facets
-      # the existing record is already fetched so checking the record itself doesn't create overhead
-      # it is fetched in nested_attributes in:
-      # https://github.com/rails/rails/blob/6bfc637659248df5d6719a86d2981b52662d9b50/activerecord/lib/active_record/nested_attributes.rb#L411
-      def call_reject_if(association_name, attributes)
-        is_facet_assoc = facet_definitions.detect { |definition| definition.name.to_s == association_name.to_s }
-        if is_facet_assoc
-          # reject only if record doesn't exist yet
-          send(association_name).nil? && super
-        else
-          super
-        end
-      end
+      hash
     end
 
+    def facets
+      facet_definitions.map { |definition| definition.facet_record_for(self) }.compact
+    end
+
+    # This method will return array of all definitions registered for this model.
+    # output will look like:
+    #   => [Facets.registered_facets[:puppet].configuration_for(:host), Facets.registered_facets[:content].configuration_for(:host)]
+    def facet_definitions
+      entries = []
+      self.class.facet_configurations.each do |config|
+        entries.concat(Facets.facets_for_type(config.facet_type))
+      end
+      entries
+    end
+
+    # Overrides ActiveRecord::NestedAttributes#call_reject_if
+    # we want to reject empty attributes only for new facets
+    # the existing record is already fetched so checking the record itself doesn't create overhead
+    # it is fetched in nested_attributes in:
+    # https://github.com/rails/rails/blob/6bfc637659248df5d6719a86d2981b52662d9b50/activerecord/lib/active_record/nested_attributes.rb#L411
     private
+
+    def call_reject_if(association_name, attributes)
+      is_facet_assoc = facet_definitions.detect { |definition| definition.name.to_s == association_name.to_s }
+      if is_facet_assoc
+        # reject only if record doesn't exist yet
+        send(association_name).nil? && super
+      else
+        super
+      end
+    end
 
     def forward_property_call(property, args, facet)
       facet_instance = send(facet)

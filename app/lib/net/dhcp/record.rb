@@ -37,7 +37,7 @@ module Net::DHCP
     # Create a DHCP entry
     def create
       logger.info "Create DHCP reservation #{name} for #{self}"
-      logger.debug "DHCP reservation on net #{network} with attrs: #{attrs.inspect}"
+      logger.debug { "DHCP reservation on net #{network} with attrs: #{attrs.inspect}" }
       begin
         raise "Must define a hostname" if hostname.blank?
         proxy.set network, attrs
@@ -76,7 +76,7 @@ module Net::DHCP
       # isn't a conflict. Only applicable on legacy proxy API without "type" attribute.
       to_compare << :hostname if legacy_dhcp_api? && other.attrs[:hostname].present? && attrs[:hostname].present?
 
-      logger.debug "Comparing #{attrs.values_at(*to_compare)} == #{other.attrs.values_at(*to_compare)}"
+      logger.debug { "Comparing #{attrs.values_at(*to_compare)} == #{other.attrs.values_at(*to_compare)}" }
       attrs.values_at(*to_compare) == other.attrs.values_at(*to_compare)
     end
 

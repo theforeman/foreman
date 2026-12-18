@@ -20,9 +20,15 @@ module Foreman
       raise InvalidGlobalIdException.new(node_id, 'Not base64 encoded') unless base64_encoded?(node_id)
       decoded = Base64.decode64(node_id)
       version, payload = decoded.split(VERSION_SEPARATOR, 2)
-      raise InvalidGlobalIdException.new(node_id, "Version [#{version}] and payload [#{payload}]") unless version.present? && payload.present?
+      unless version.present? && payload.present?
+        cause = "Version [%s] and payload [%s]" % [version, payload]
+        raise InvalidGlobalIdException.new(node_id, cause)
+      end
       type_name, object_value = payload.split(ID_SEPARATOR, 2)
-      raise InvalidGlobalIdException.new(node_id, "Type name [#{type_name}] and object value [#{object_value}]") unless type_name.present? && object_value.present?
+      unless type_name.present? && object_value.present?
+        cause = "Type name [%s] and object value [%s]" % [type_name, object_value]
+        raise InvalidGlobalIdException.new(node_id, cause)
+      end
       [version.to_i, type_name, object_value]
     end
 
@@ -37,7 +43,7 @@ module Foreman
 
     class InvalidGlobalIdException < Foreman::Exception
       def initialize(gid, cause)
-        super("Invalid Global ID '#{gid}'. Can not decode: #{cause}.")
+        super(N_("Invalid Global ID '%{gid}'. Can not decode: %{cause}."), :gid => gid, :cause => cause)
       end
     end
   end

@@ -55,7 +55,7 @@ class JwtToken < Struct.new(:token)
 
     unless @decoded_payload.is_a?(Hash)
       Rails.logger.error "Invalid decoded JWT format."
-      Rails.logger.debug "Received payload: #{@decoded_payload}"
+      Rails.logger.debug { "Received payload: #{@decoded_payload}" }
       @decoded_payload = nil
     end
     @decoded_payload

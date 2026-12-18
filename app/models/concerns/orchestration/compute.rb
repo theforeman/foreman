@@ -365,7 +365,7 @@ module Orchestration::Compute
     # array so we can delete from it safely
     fog_nics = vm.interfaces.dup
 
-    logger.debug "Orchestration::Compute: Trying to match network interfaces from fog #{fog_nics.inspect}"
+    logger.debug { "Orchestration::Compute: Trying to match network interfaces from fog #{fog_nics.inspect}" }
     interfaces.select(&:physical?).each do |nic|
       selected_nic = vm.select_nic(fog_nics, nic)
       if selected_nic.nil? # found no matching fog nic for this Foreman nic
@@ -374,7 +374,7 @@ module Orchestration::Compute
       end
 
       mac = selected_nic.send(fog_attr)
-      logger.debug "Orchestration::Compute: nic #{nic.inspect} assigned to #{selected_nic.inspect}"
+      logger.debug { "Orchestration::Compute: nic #{nic.inspect} assigned to #{selected_nic.inspect}" }
       nic.mac = mac
       nic.reset_dhcp_record_cache if nic.respond_to?(:reset_dhcp_record_cache) # delete the cached dhcp_record with old MAC on managed nics
       fog_nics.delete(selected_nic) # don't use the same fog nic twice

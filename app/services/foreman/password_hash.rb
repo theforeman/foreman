@@ -21,7 +21,13 @@ module Foreman
       end
 
       def hash_secret(password, salt)
-        raise(Foreman::Exception.new(N_("Salt not in format of $pbkdf2sha1$#{Setting[:pbkdf2_cost]}$SALT: %s"), salt)) unless salt.start_with?('$pbkdf2sha1')
+        unless salt.start_with?('$pbkdf2sha1')
+          raise Foreman::Exception.new(
+            N_("Salt not in format of $pbkdf2sha1$%{cost}$SALT: %{salt}"),
+            :cost => Setting[:pbkdf2_cost],
+            :salt => salt
+          )
+        end
         _p1, _p2, iters, clean_salt = salt.split('$', 4)
         hash = OpenSSL::PKCS5.pbkdf2_hmac_sha1(password, clean_salt, iters.to_i, DEFAULT_SALT_LENGTH)
         "#{salt}$#{Base64.strict_encode64(hash)}"
