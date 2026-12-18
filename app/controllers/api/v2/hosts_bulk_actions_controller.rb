@@ -154,7 +154,7 @@ module Api
           taxonomy = Organization.find(params[:id])
           BulkHostsManager.new(hosts: @hosts).assign_taxonomy(taxonomy, params[:mismatch_setting])
           message = _("Organization is set to %s") % taxonomy.name
-          process_response(true, { :message => n_("Updated host: #{message}", "Updated hosts: #{message}", @hosts.count)})
+          process_response(true, { :message => n_("Updated host: %{message}", "Updated hosts: %{message}", @hosts.count) % { :message => message }})
         end
       end
 
@@ -168,7 +168,7 @@ module Api
           taxonomy = Location.find(params[:id])
           BulkHostsManager.new(hosts: @hosts).assign_taxonomy(taxonomy, params[:mismatch_setting])
           message = _("Location is set to %s") % taxonomy.name
-          process_response(true, { :message => n_("Updated host: #{message}", "Updated hosts: #{message}", @hosts.count)})
+          process_response(true, { :message => n_("Updated host: %{message}", "Updated hosts: %{message}", @hosts.count) % { :message => message }})
         end
       end
 
