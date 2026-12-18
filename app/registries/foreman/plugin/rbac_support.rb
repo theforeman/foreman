@@ -38,8 +38,13 @@ module Foreman
       end
 
       def check_role_name_before_extending(role_name)
-        msg = "Invalid role name, only '#{AUTO_EXTENDED_ROLES.map { |r| "'#{r}'" }.join(', ')}' is allowed to be extended from a plugin"
-        raise Foreman::Exception.new msg unless AUTO_EXTENDED_ROLES.include?(role_name)
+        allowed_roles = AUTO_EXTENDED_ROLES.map { |role| "'#{role}'" }.join(', ')
+        unless AUTO_EXTENDED_ROLES.include?(role_name)
+          raise Foreman::Exception.new(
+            N_("Invalid role name, only %s is allowed to be extended from a plugin"),
+            allowed_roles
+          )
+        end
       end
 
       def add_resource_permissions_to_manager(resources, opts)

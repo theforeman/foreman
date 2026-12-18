@@ -1,5 +1,9 @@
 module Foreman
   class Exception < ::StandardError
+    # Do not use Ruby interpolation (`#{...}`) in gettext messages: gettext
+    # needs a literal string, and the error code is based on that message.
+    # Pass dynamic values as formatting parameters instead.
+    # Example: Foreman::Exception.new(N_('Invalid value: %s'), value)
     def initialize(message, *params)
       @message = message
       @params = params
