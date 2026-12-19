@@ -28,7 +28,7 @@ module Foreman::Controller::RegistrationCommands
   end
 
   def registration_url(proxy = nil)
-    return legacy_register_url unless proxy
+    return global_registration_url unless proxy
 
     url = proxy.setting('Registration', 'registration_url').presence || proxy.url
 
