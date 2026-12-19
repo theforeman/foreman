@@ -550,8 +550,8 @@ Foreman::Application.routes.draw do
   end
 
   # Deprecated registration API endpoints. Prefer /api/register; these will be removed in a future release.
-  get :register, to: 'api/v2/registration#global', as: :legacy_register
-  post :register, to: 'api/v2/registration#host', as: :legacy_host_register
+  get :register, to: 'api/v2/registration#global', as: :global_registration
+  post :register, to: 'api/v2/registration#host'
 
   if Rails.env.development? && defined?(::GraphiQL::Rails::Engine)
     mount GraphiQL::Rails::Engine, at: '/graphiql', graphql_path: '/api/graphql'

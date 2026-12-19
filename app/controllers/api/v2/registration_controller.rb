@@ -10,8 +10,6 @@ module Api
         api_base_url ''
       end
 
-      before_action :warn_legacy_register_path
-
       rescue_from ActiveRecord::RecordNotFound do |error|
         logger.info "#{error.message} (#{error.class})"
         not_found(error.message)
@@ -124,20 +122,6 @@ module Api
       end
 
       private
-
-      def warn_legacy_register_path
-        return unless legacy_register_path?
-
-        Foreman::Deprecation.api_deprecation_warning(
-          "The /register endpoint is deprecated and will be removed in a future release. Use /api/register instead."
-        )
-      end
-
-      def legacy_register_path?
-        # Route helpers return /register without a trailing slash; requests may include one.
-        path = request.path.delete_suffix('/')
-        path == legacy_register_path || path == legacy_host_register_path
-      end
 
       def check_media_type
         return super if action_name != 'host'
