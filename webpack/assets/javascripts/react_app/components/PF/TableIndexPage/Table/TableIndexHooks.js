@@ -1,5 +1,5 @@
 import { useState, useRef, useEffect } from 'react';
-import { isEqual } from 'lodash';
+import { identity, isEqual } from 'lodash';
 import URI from 'urijs';
 import { useHistory } from 'react-router-dom';
 import { useAPI } from '../../../../common/hooks/API/APIHooks';
@@ -12,6 +12,7 @@ A hook that encapsulates the logic for fetching the API response for TableIndexP
 @param {string}{apiUrl} - url for the API to make requests to
 @param {Object}{apiOptions} - options object. Should include { key: HOSTS_API_KEY }; see APIRequest.js for more details
 @param {Object}{defaultParams} - 'params' object to send to useAPI
+@param {Function}{toAPIParams} - maps params to the params sent to the API
 @return {Object} - returns the API response
 
 */
@@ -22,6 +23,7 @@ export const useTableIndexAPIResponse = ({
   apiOptions = {},
   defaultParams = {},
   syncWithOptions = false,
+  toAPIParams = identity,
 }) => {
   let response = useAPI(
     replacementResponse ? null : 'get',
@@ -30,7 +32,7 @@ export const useTableIndexAPIResponse = ({
       : `${apiUrl}?include_permissions=true`,
     {
       ...apiOptions,
-      params: defaultParams,
+      params: toAPIParams(defaultParams),
       syncWithOptions,
     }
   );
@@ -49,6 +51,7 @@ A hook that stores the 'params' state and returns the setParamsAndAPI and setSea
 @param {Function}{setAPIOptions} - Pass in the setAPIOptions function returned from useAPI.
 @param {Function}{updateSearchQuery} - Pass in the updateSearchQuery function returned from useBulkSelect.
 @param {Boolean}{pushToHistory} - If true, keep the browser url params in sync with search and pagination
+@param {Function}{toAPIParams} - maps params to the params sent to the API and to updateSearchQuery; the url and params state keep the unmapped values
 @return {Object} - returns the setParamsAndAPI and setSearch functions, and current params
 @return {Function}{setParamsAndAPI} - function to set the params and API options
 @return {Function}{setSearch} - function to set the search query
@@ -60,6 +63,7 @@ export const useSetParamsAndApiAndSearch = ({
   setAPIOptions,
   updateSearchQuery,
   pushToHistory = true,
+  toAPIParams = identity,
 }) => {
   const [params, setParams] = useState(defaultParams);
   const history = useHistory();
@@ -81,7 +85,7 @@ export const useSetParamsAndApiAndSearch = ({
       history.push({ search: uri.search() });
     }
     setParams(newParams);
-    setAPIOptions({ ...apiOptions, params: newParams });
+    setAPIOptions({ ...apiOptions, params: toAPIParams(newParams) });
   };
 
   const setSearch = newSearch => {
@@ -91,7 +95,7 @@ export const useSetParamsAndApiAndSearch = ({
       params.per_page && !newSearch.per_page
         ? { ...newSearch, per_page: params.per_page }
         : newSearch;
-    updateSearchQuery(newSearch.search);
+    updateSearchQuery(toAPIParams(searchParams).search);
     setParamsAndAPI(searchParams);
   };
 

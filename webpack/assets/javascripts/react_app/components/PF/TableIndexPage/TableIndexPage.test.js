@@ -3,6 +3,7 @@ import { Provider } from 'react-redux';
 import thunk from 'redux-thunk';
 import configureMockStore from 'redux-mock-store';
 import { fireEvent, screen, render, act } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import TableIndexPage from './TableIndexPage';
 import { breadcrumbBar } from '../../../components/BreadcrumbBar/BreadcrumbBar.fixtures';
 import '@testing-library/jest-dom';
@@ -101,5 +102,40 @@ describe('TableIndexPage', () => {
       </Provider>
     );
     expect(restrictedSearch).toHaveBeenCalled();
+  });
+  test('applies restrictedSearchQuery to bookmark searches', async () => {
+    const bookmarkStore = mockStore({
+      ...store.getState(),
+      API: {
+        ...store.getState().API,
+        BOOKMARKS_TESTCONTROLLER: {
+          status: 'RESOLVED',
+          response: { results: [{ name: 'mine', query: 'owner = me' }] },
+        },
+      },
+    });
+    const restrictedSearch = search =>
+      search ? `type = Host and (${search})` : 'type = Host';
+    render(
+      <Provider store={bookmarkStore}>
+        <TableIndexPage
+          {...props}
+          updateParamsByUrl={false}
+          restrictedSearchQuery={restrictedSearch}
+        />
+      </Provider>
+    );
+    await userEvent.click(screen.getByLabelText('bookmarks dropdown toggle'));
+    await userEvent.click(screen.getByText('mine'));
+
+    expect(screen.getByRole('textbox')).toHaveValue('owner = me');
+    const tableSearches = bookmarkStore
+      .getActions()
+      .filter(({ payload }) => payload?.key === apiKey)
+      .map(({ payload }) => payload.params.search);
+    expect(tableSearches).toEqual([
+      'type = Host',
+      'type = Host and (owner = me)',
+    ]);
   });
 });
