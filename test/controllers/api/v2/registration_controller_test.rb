@@ -58,7 +58,7 @@ class Api::V2::RegistrationControllerTest < ActionController::TestCase
       assert_equal hostgroups(:common), vars[:hostgroup]
       assert_equal operatingsystems(:centos5_3), vars[:operatingsystem]
       assert_equal users(:admin), vars[:user]
-      assert_equal api_register_url, vars[:registration_url].to_s
+      assert_equal legacy_register_url, vars[:registration_url].to_s
       assert_equal 'wget', vars[:download_utility].to_s
     end
 
