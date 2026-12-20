@@ -16,6 +16,7 @@ var {
 } = require('../webpack/assets/javascripts/exportAll');
 var CompressionPlugin = require('compression-webpack-plugin');
 const MiniCssExtractPlugin = require('mini-css-extract-plugin');
+const MinimizerPlugin = require('minimizer-webpack-plugin');
 
 const packageJsonPath = path.resolve(root, 'package.json');
 const packageJson = JSON.parse(fs.readFileSync(packageJsonPath, 'utf8'));
@@ -135,6 +136,14 @@ const commonConfig = function(buildName = 'core', tsConfig = 'tsconfig.json') {
     config.optimization = {
       moduleIds: 'named',
       splitChunks: false,
+      // Preserve the Terser behavior used before webpack 5.114 switched defaults.
+      // The new minifier can leave React components in the vendor bundle unrendered.
+      minimizer: [
+        new MinimizerPlugin({
+          minify: MinimizerPlugin.terserMinify,
+          minimizerOptions: { compress: { passes: 2 } },
+        }),
+      ],
     };
   } else {
     config.devtool = 'eval-cheap-module-source-map';
