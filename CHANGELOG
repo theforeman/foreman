@@ -1,3 +1,13 @@
+2026-12-21	Zach Huntington-Meath <zhunting@redhat.com>
+	* Release 5.1.0
+	* Fixes #40201 - Avoid Webpack 5.114 on Foreman 5.1
+
+2026-12-21	Lukas Zapletal <lzap+git@redhat.com>
+	* Refs #40124 - Work around Chrome 158 in integration tests
+
+2026-12-16	Lukas Pramuk <lpramuk@redhat.com>
+	* Refs #38465 - Revert introducing unique index (index_permissions_on_name) on permissions.name
+
 2026-11-25	Zach Huntington-Meath <zhunting@redhat.com>
 	* Release 5.1.0-rc2
 	* i18n - extracting new, pulling from tx
