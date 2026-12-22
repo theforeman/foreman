@@ -11,6 +11,7 @@ require 'active_support_test_case_helper'
 require 'minitest/retry'
 require 'selenium/webdriver'
 require 'test_report_helper'
+require 'temporary_settings_test_helper'
 
 # Capybara 3.40.0 clears Chrome storage with origin "*", which Chrome 158 rejects.
 # Remove this workaround once the Capybara release containing teamcapybara/capybara#2868 is bundled.
@@ -112,6 +113,7 @@ class ActionDispatch::IntegrationTest
   include Capybara::DSL
   include Capybara::Minitest::Assertions
   include ShowMeTheCookies
+  include TemporarySettingsTestHelper
 
   class << self
     alias_method :test, :it
