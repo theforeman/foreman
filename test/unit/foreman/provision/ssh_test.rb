@@ -161,7 +161,7 @@ class SshProvisionServiceTest < ActiveSupport::TestCase
         assert_includes cmd_args, "-oCompression=yes"
         assert_includes cmd_args, "-oBatchMode=yes"
         assert_includes cmd_args, "-oPreferredAuthentications=publickey"
-        assert_includes cmd_args, "root@192.168.1.1"
+        assert_equal ["--", "root@192.168.1.1", "true"], cmd_args.last(3)
         true
       end.returns(["", "", success_status])
       ssh.ping
