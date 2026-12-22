@@ -6,28 +6,45 @@ import { selectAPIResponse } from '../../../../redux/API/APISelectors';
 import { HostsPowerRefreshContext } from '../../HostsPowerRefreshContext';
 import PowerStatusIcon from '../../../HostDetails/DetailsCard/PowerStatus/PowerStatusIcon';
 
-const HostPowerStatus = ({ hostName }) => {
-  const { refreshId } = useContext(HostsPowerRefreshContext);
-  const key = `HOST_POWER_STATUS_${hostName}_${refreshId}`;
-  const existingResponse = useSelector(state => selectAPIResponse(state, key));
+const HostPowerStatusRequest = ({ hostName, requestKey }) => {
+  const existingResponse = useSelector(state =>
+    selectAPIResponse(state, requestKey)
+  );
   const useExistingResponse = !!existingResponse.state;
   const response = useAPI(
     useExistingResponse ? null : 'get',
     `/api/v2/hosts/${hostName}/power`,
     {
-      key,
+      key: requestKey,
     }
   );
-  if (useExistingResponse) {
-    response.response = existingResponse;
-  }
-  const { state, statusText, title } = response.response || {};
+  const { state, statusText, title } =
+    (useExistingResponse ? existingResponse : response.response) || {};
   const tooltipText = state === 'na' ? `${title} - ${statusText}` : title;
 
   return (
     <span title={tooltipText}>
       <PowerStatusIcon state={state} responseStatus={response.status} />
     </span>
+  );
+};
+
+HostPowerStatusRequest.propTypes = {
+  hostName: PropTypes.string.isRequired,
+  requestKey: PropTypes.string.isRequired,
+};
+
+const HostPowerStatus = ({ hostName }) => {
+  const { refreshId } = useContext(HostsPowerRefreshContext);
+  const requestKey = `HOST_POWER_STATUS_${hostName}_${refreshId}`;
+  // useAPI retains its key in state. Remount the hook owner instead of
+  // dispatching with the previous key while its synchronization effect runs.
+  return (
+    <HostPowerStatusRequest
+      key={requestKey}
+      requestKey={requestKey}
+      hostName={hostName}
+    />
   );
 };
 

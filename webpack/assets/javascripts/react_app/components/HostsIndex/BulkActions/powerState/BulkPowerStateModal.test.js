@@ -6,6 +6,8 @@ import { Provider } from 'react-redux';
 import configureMockStore from 'redux-mock-store';
 import thunk from 'redux-thunk';
 import BulkPowerStateModal from './BulkPowerStateModal';
+import BulkPowerStateModalScene from './index';
+import { ForemanActionsBarContext } from '../../../../components/HostDetails/ActionsBar';
 import { HostsPowerRefreshContext } from '../../HostsPowerRefreshContext';
 import { bulkChangePowerState } from './actions';
 
@@ -21,11 +23,13 @@ const defaultProps = {
   closeModal: jest.fn(),
 };
 
+const bumpRefresh = jest.fn();
+
 const renderModal = (props = {}) => {
   const store = mockStore({ API: {} });
   render(
     <Provider store={store}>
-      <HostsPowerRefreshContext.Provider value={{ bumpRefresh: jest.fn() }}>
+      <HostsPowerRefreshContext.Provider value={{ bumpRefresh }}>
         <BulkPowerStateModal {...defaultProps} {...props} />
       </HostsPowerRefreshContext.Provider>
     </Provider>
@@ -34,12 +38,14 @@ const renderModal = (props = {}) => {
 };
 
 describe('BulkPowerStateModal', () => {
+  let capturedHandleSuccess;
   let capturedHandleError;
 
   beforeEach(() => {
     jest.clearAllMocks();
     bulkChangePowerState.mockImplementation(
-      (_payload, _handleSuccess, handleError) => {
+      (_payload, handleSuccess, handleError) => {
+        capturedHandleSuccess = handleSuccess;
         capturedHandleError = handleError;
         return { type: 'MOCK_ACTION' };
       }
@@ -88,6 +94,37 @@ describe('BulkPowerStateModal', () => {
     expect(closeModal).toHaveBeenCalled();
   });
 
+  it('refreshes only power status after a successful change through the scene', async () => {
+    const refreshTableData = jest.fn();
+    const store = mockStore({ API: {} });
+    render(
+      <Provider store={store}>
+        <HostsPowerRefreshContext.Provider value={{ bumpRefresh }}>
+          <ForemanActionsBarContext.Provider
+            value={{
+              selectedCount: defaultProps.selectedHostsCount,
+              fetchBulkParams: defaultProps.fetchBulkParams,
+              refreshTableData,
+            }}
+          >
+            <BulkPowerStateModalScene
+              isOpen
+              closeModal={defaultProps.closeModal}
+            />
+          </ForemanActionsBarContext.Provider>
+        </HostsPowerRefreshContext.Provider>
+      </Provider>
+    );
+    await selectAndSubmit();
+
+    await act(async () => {
+      capturedHandleSuccess({ data: { message: 'Power state changed' } });
+    });
+
+    expect(bumpRefresh).toHaveBeenCalledTimes(1);
+    expect(refreshTableData).not.toHaveBeenCalled();
+  });
+
   describe('handleError', () => {
     it('shows object error as danger toast with failed hosts link', async () => {
       const store = renderModal();
@@ -103,10 +140,12 @@ describe('BulkPowerStateModal', () => {
         });
       });
 
-      const toast = store
-        .getActions()
-        .find(a => a.type === 'toasts/addToast')?.payload.toast;
-      expect(toast).toMatchObject({ type: 'danger', message: 'Some hosts failed' });
+      const toast = store.getActions().find(a => a.type === 'toasts/addToast')
+        ?.payload.toast;
+      expect(toast).toMatchObject({
+        type: 'danger',
+        message: 'Some hosts failed',
+      });
       expect(toast.link).toBeDefined();
     });
 
@@ -130,9 +169,8 @@ describe('BulkPowerStateModal', () => {
         });
       });
 
-      const toast = store
-        .getActions()
-        .find(a => a.type === 'toasts/addToast')?.payload.toast;
+      const toast = store.getActions().find(a => a.type === 'toasts/addToast')
+        ?.payload.toast;
       expect(toast.type).toBe('danger');
       expect(toast.message).toContain('Partial failure.');
       expect(toast.message).toContain('Provider A failed');
@@ -151,10 +189,12 @@ describe('BulkPowerStateModal', () => {
         });
       });
 
-      const toast = store
-        .getActions()
-        .find(a => a.type === 'toasts/addToast')?.payload.toast;
-      expect(toast).toMatchObject({ type: 'danger', message: 'Something went wrong' });
+      const toast = store.getActions().find(a => a.type === 'toasts/addToast')
+        ?.payload.toast;
+      expect(toast).toMatchObject({
+        type: 'danger',
+        message: 'Something went wrong',
+      });
       expect(toast.link).toBeUndefined();
     });
 
@@ -166,9 +206,8 @@ describe('BulkPowerStateModal', () => {
         capturedHandleError({ message: 'Network Error' });
       });
 
-      const toast = store
-        .getActions()
-        .find(a => a.type === 'toasts/addToast')?.payload.toast;
+      const toast = store.getActions().find(a => a.type === 'toasts/addToast')
+        ?.payload.toast;
       expect(toast).toMatchObject({ type: 'danger', message: 'Network Error' });
       expect(toast.link).toBeUndefined();
     });
