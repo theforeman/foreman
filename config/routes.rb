@@ -550,6 +550,7 @@ Foreman::Application.routes.draw do
     end
   end
 
+  # Deprecated registration API endpoints. Prefer /api/register; these will be removed in a future release.
   get :register, to: 'api/v2/registration#global', as: :global_registration
   post :register, to: 'api/v2/registration#host'
 
