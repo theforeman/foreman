@@ -35,9 +35,9 @@ class Foreman::BootloaderUniverse::DownloadTest < ActiveSupport::TestCase
     assert_equal "#{directory}/shimx64.efi", request[:symlinks]["#{directory}/boot-sb.efi"]
   end
 
-  test 'ubuntu uses the separate releases prefix for its archive and ISO' do
+  test 'ubuntu uses a versioned boot path for its archive and ISO' do
     os = Debian.new(name: 'Ubuntu', major: '26', minor: '04')
-    requests = os.bootloader_universe_requests(source_prefix: 'https://releases.ubuntu.com/', architecture: @architecture)
+    requests = os.bootloader_universe_requests(source_prefix: 'https://releases.ubuntu.com/26.04/', architecture: @architecture)
 
     assert_equal 'https://releases.ubuntu.com/26.04/ubuntu-26.04-netboot-amd64.tar.gz', requests.first.fetch(:extract).fetch(:source)
     assert_equal 'https://releases.ubuntu.com/26.04/ubuntu-26.04-live-server-amd64.iso', requests.second.fetch(:source)
@@ -47,7 +47,7 @@ class Foreman::BootloaderUniverse::DownloadTest < ActiveSupport::TestCase
   test 'adds ownership metadata to extracted archives and Foreman ID to standalone ISO downloads' do
     os = Debian.new(name: 'Ubuntu', major: '26', minor: '04', id: 123)
     source = mock('source')
-    source.stubs(prefix_for: 'https://releases.ubuntu.com/')
+    source.stubs(prefix_for: 'https://releases.ubuntu.com/26.04/')
     service = Foreman::BootloaderUniverse::Download.new(operatingsystem: os, source: source)
 
     requests = service.send(:universe_requests_for, source, @architecture)
@@ -117,12 +117,12 @@ class Foreman::BootloaderUniverse::DownloadTest < ActiveSupport::TestCase
   test 'Ubuntu arm64 uses arm64 source archives and EFI filenames' do
     os = Debian.new(name: 'Ubuntu', major: '26', minor: '04')
     architecture = Architecture.new(name: 'aarch64')
-    requests = os.bootloader_universe_requests(source_prefix: 'https://releases.ubuntu.com/', architecture: architecture)
+    requests = os.bootloader_universe_requests(source_prefix: 'https://cdimage.ubuntu.com/releases/26.04/release/', architecture: architecture)
     directory = 'bootloader-universe/pxegrub2/ubuntu/26.04/aarch64'
 
-    assert_equal 'https://releases.ubuntu.com/26.04/ubuntu-26.04-netboot-arm64.tar.gz', requests.first.dig(:extract, :source)
+    assert_equal 'https://cdimage.ubuntu.com/releases/26.04/release/ubuntu-26.04-netboot-arm64.tar.gz', requests.first.dig(:extract, :source)
     assert_equal "#{directory}/grubaa64.efi", requests.first.dig(:extract, :files).key('arm64/grubaa64.efi')
-    assert_equal 'https://releases.ubuntu.com/26.04/ubuntu-26.04-live-server-arm64.iso', requests.second[:source]
+    assert_equal 'https://cdimage.ubuntu.com/releases/26.04/release/ubuntu-26.04-live-server-arm64.iso', requests.second[:source]
   end
 
   test 'unsupported architectures have no universe recipe' do
@@ -139,16 +139,16 @@ class Foreman::BootloaderUniverse::DownloadTest < ActiveSupport::TestCase
     assert_equal architectures, Foreman::BootloaderUniverse::Download::MediumSource.new(@os, nil).architectures
   end
 
-  test 'medium source uses BootPath and expands source architecture' do
+  test 'medium source uses BootPath and expands the OS version and source architecture' do
     os = Debian.new(name: 'Debian', major: '12', release_name: 'bookworm')
     os.save!
     architecture = architectures(:x86_64)
     os.architectures << architecture
-    medium = FactoryBot.create(:medium, path: 'https://deb.example.test/debian/$arch', boot_path: 'https://boot.example.test/$arch')
+    medium = FactoryBot.create(:medium, path: 'https://deb.example.test/debian/$arch', boot_path: 'https://boot.example.test/$version/$arch')
     os.media << medium
 
     source = Foreman::BootloaderUniverse::Download::MediumSource.resolve(os, medium.id)
-    assert_equal 'https://boot.example.test/amd64', source.prefix_for(architecture)
+    assert_equal 'https://boot.example.test/12/amd64', source.prefix_for(architecture)
   end
 
   test 'medium source rejects an unassociated medium' do
@@ -280,7 +280,7 @@ class Foreman::BootloaderUniverse::DownloadTest < ActiveSupport::TestCase
 
   test 'checks the Ubuntu ISO URL as well as its archive URL' do
     @os = Debian.new(name: 'Ubuntu', major: '26.04', release_name: 'resolute')
-    service = service_with_source(prefix: 'http://mirror.example.test')
+    service = service_with_source(prefix: 'http://mirror.example.test/26.04')
     proxy = mock('proxy')
     proxy.stubs(id: 42, url: 'https://proxy.example.test')
     service.stubs(:selected_proxies).returns([proxy])

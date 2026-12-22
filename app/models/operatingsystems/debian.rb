@@ -139,7 +139,7 @@ class Debian < Operatingsystem
     [{
       extract: {
         # Ubuntu netboot tarballs are available starting with 25.10.
-        source: bootloader_source_url(source_prefix, "#{release}/ubuntu-#{release}-netboot-#{source_architecture}.tar.gz"),
+        source: bootloader_source_url(source_prefix, "ubuntu-#{release}-netboot-#{source_architecture}.tar.gz"),
         destination: "#{directory}/netboot.tar.gz",
         type: 'tgz',
         files: {
@@ -154,7 +154,7 @@ class Debian < Operatingsystem
         },
       },
     }, {
-      source: bootloader_source_url(source_prefix, "#{release}/ubuntu-#{release}-live-server-#{source_architecture}.iso"),
+      source: bootloader_source_url(source_prefix, "ubuntu-#{release}-live-server-#{source_architecture}.iso"),
       destination: "#{directory}/boot.iso",
     }]
   end
