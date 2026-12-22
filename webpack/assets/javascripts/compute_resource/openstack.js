@@ -1,5 +1,8 @@
 /* eslint-disable jquery/no-val */
 /* eslint-disable jquery/no-attr */
+/* eslint-disable jquery/no-find */
+/* eslint-disable jquery/no-prop */
+/* eslint-disable jquery/no-toggle */
 /* eslint-disable jquery/no-ajax */
 /* eslint-disable jquery/no-html */
 /* eslint-disable jquery/no-class */
@@ -7,6 +10,42 @@
 import $ from 'jquery';
 import { showSpinner, hideSpinner } from '../foreman_tools';
 import { sprintf, translate as __ } from '../react_app/common/I18n';
+
+export function authenticationTypeSelected(item) {
+  const selector = $(item);
+  const applicationCredentials = selector.val() === 'application_credentials';
+  const passwordCredentials = $('#openstack_password_credentials');
+  const applicationCredentialFields = $('#openstack_application_credentials');
+
+  passwordCredentials.toggleClass('hide', applicationCredentials);
+  passwordCredentials.find(':input').prop('disabled', applicationCredentials);
+  applicationCredentialFields.toggleClass('hide', !applicationCredentials);
+  applicationCredentialFields
+    .find(':input')
+    .prop('disabled', !applicationCredentials);
+  $('#compute_resource_application_credential_project').prop('disabled', true);
+
+  $(
+    '#compute_resource_password, #compute_resource_application_credential_secret'
+  )
+    .val('')
+    .attr('placeholder', '');
+  clearTestedProject();
+}
+
+export function clearTestedProject() {
+  $('#compute_resource_application_credential_project').val('');
+  $('#test_connection_button')
+    .removeClass('btn-success')
+    .addClass('btn-default');
+}
+
+export function applicationCredentialIdChanged() {
+  $('#compute_resource_application_credential_secret')
+    .val('')
+    .attr('placeholder', '');
+  clearTestedProject();
+}
 
 export function schedulerHintFilterSelected(item) {
   const filter = $(item).val();

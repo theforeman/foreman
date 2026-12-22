@@ -2,15 +2,27 @@ module Foreman::Model
   class Openstack < ComputeResource
     include KeyPairComputeResource
     attr_accessor :scheduler_hint_value
+    attr_reader :application_credential_project, :connection_test_success
+
+    PASSWORD_AUTHENTICATION = 'password'.freeze
+    APPLICATION_CREDENTIAL_AUTHENTICATION = 'application_credentials'.freeze
+    AUTHENTICATION_TYPES = [PASSWORD_AUTHENTICATION, APPLICATION_CREDENTIAL_AUTHENTICATION].freeze
 
     delegate :flavors, :to => :client
     delegate :security_groups, :to => :client
 
     validates :url, :format => { :with => URI::DEFAULT_PARSER.make_regexp }, :presence => true
     validate :url_contains_version
-    validates :user, :password, :presence => true
+    validates :authentication_type, :inclusion => { :in => AUTHENTICATION_TYPES }
+    validates :user, :presence => true, :if => :password_authentication?
+    validates :application_credential_id, :presence => true, :if => :application_credentials?
+    validates :password, :presence => true, :if => :password_authentication?
+    validates :application_credential_secret, :presence => true, :if => :application_credentials?
+    validate :application_credentials_require_v3
+    validate :credential_secret_for_changed_identity, :on => :update
+    after_save { @submitted_credential = nil }
     validates :allow_external_network, inclusion: { in: [true, false] }
-    validates :domain, :format => { :with => /\A\S+\z/ }, :allow_blank => true
+    validates :domain, :format => { :with => /\A\S+\z/ }, :allow_blank => true, :if => :password_authentication?
 
     alias_method :available_flavors, :flavors
 
@@ -44,6 +56,41 @@ module Foreman::Model
       attrs[:tenant] = name
     end
 
+    def authentication_type
+      attrs[:authentication_type].presence || PASSWORD_AUTHENTICATION
+    end
+
+    def authentication_type=(authentication_type)
+      attrs[:authentication_type] = authentication_type
+    end
+
+    def application_credential_id
+      attrs[:application_credential_id]
+    end
+
+    def application_credential_id=(credential_id)
+      attrs[:application_credential_id] = credential_id
+    end
+
+    def application_credential_secret
+      password
+    end
+
+    def application_credential_secret=(credential_secret)
+      return unless application_credentials? && credential_secret.present?
+
+      self.password = credential_secret
+      @submitted_credential = [authentication_type, application_credential_id]
+    end
+
+    def application_credentials?
+      authentication_type == APPLICATION_CREDENTIAL_AUTHENTICATION
+    end
+
+    def password_authentication?
+      authentication_type == PASSWORD_AUTHENTICATION
+    end
+
     def project_domain_id
       attrs[:project_domain_id]
     end
@@ -61,7 +108,10 @@ module Foreman::Model
     end
 
     def tenants
-      if identity_version == 3
+      if application_credentials?
+        project = identity_client.current_tenant
+        project ? [identity_client.projects.new(project)] : []
+      elsif identity_version == 3
         user_id = identity_client.current_user_id
         identity_client.list_user_projects(user_id).body["projects"].map { |p| Fog::OpenStack::Identity::V3::Project.new(p) }
       else
@@ -79,6 +129,12 @@ module Foreman::Model
       errors.add(:url, _("must end with /v2 or /v3")) if identity_version == 0
     end
 
+    def application_credentials_require_v3
+      if application_credentials? && identity_version != 3
+        errors.add(:authentication_type, _("requires a Keystone v3 URL"))
+      end
+    end
+
     def allow_external_network
       Foreman::Cast.to_bool(attrs[:allow_external_network])
     end
@@ -88,10 +144,24 @@ module Foreman::Model
     end
 
     def test_connection(options = {})
-      super
-      errors[:user].empty? && errors[:password] && tenants
+      @application_credential_project = nil
+      @connection_test_success = false
+      return false unless super
+
+      projects = tenants
+      if application_credentials?
+        if projects.empty?
+          errors.add(:base, _("Keystone did not return the Application Credential project"))
+          return false
+        end
+
+        @application_credential_project = projects.first.name
+      end
+      @connection_test_success = true
+      projects
     rescue => e
       errors.add(:base, e.message)
+      false
     end
 
     def available_images
@@ -266,6 +336,30 @@ module Foreman::Model
 
     private
 
+    # Both the HTML form (including Test Connection) and API use this path.
+    # Choose the credential before assigning either secret to the encrypted field.
+    def _assign_attributes(new_attributes)
+      attributes = new_attributes.with_indifferent_access
+      mode = attributes.fetch(:authentication_type, authentication_type).presence || PASSWORD_AUTHENTICATION
+      submitted_password = attributes.delete(:password)
+      submitted_application_secret = attributes.delete(:application_credential_secret)
+      case mode
+      when APPLICATION_CREDENTIAL_AUTHENTICATION
+        attributes.except!(:user, :tenant, :domain, :project_domain_name, :project_domain_id)
+        secret = submitted_application_secret
+      when PASSWORD_AUTHENTICATION
+        attributes.delete(:application_credential_id)
+        secret = submitted_password
+      end
+      super(attributes)
+      if secret.present?
+        self.password = secret
+        @submitted_credential = [authentication_type, application_credentials? ? application_credential_id : nil]
+      elsif credential_identity_changed?
+        @submitted_credential = nil
+      end
+    end
+
     def url_for_fog
       u = URI.parse(url)
       match_data = u.path.match(%r{(.*)/v\d+.*})
@@ -275,25 +369,53 @@ module Foreman::Model
 
     def fog_credentials
       { :provider           => :openstack,
-        :openstack_api_key  => password,
-        :openstack_username => user,
         :openstack_auth_url => url_for_fog,
         :openstack_identity_endpoint => url_for_fog,
         :openstack_endpoint_type => 'publicURL',
       }.tap do |h|
-        if tenant.present?
-          if identity_version == 2
-            h[:openstack_tenant] = tenant
-          else
-            h[:openstack_project_name] = tenant
+        if application_credentials?
+          h[:openstack_application_credential_id] = application_credential_id
+          h[:openstack_application_credential_secret] = password
+        else
+          h[:openstack_api_key] = password
+          h[:openstack_username] = user
+          if tenant.present?
+            if identity_version == 2
+              h[:openstack_tenant] = tenant
+            else
+              h[:openstack_project_name] = tenant
+            end
           end
+          h[:openstack_user_domain] = domain if domain.present?
+          h[:openstack_domain_id] = project_domain_id if project_domain_id.present?
+          h[:openstack_domain_name] = project_domain_name if project_domain_name.present?
         end
-        h[:openstack_user_domain] = domain if domain.present?
-        h[:openstack_domain_id] = project_domain_id if project_domain_id.present?
-        h[:openstack_domain_name] = project_domain_name if project_domain_name.present?
         h[:openstack_identity_api_version] = 'v2.0' if identity_version == 2
-        logger.debug { "OpenStack fog credentials: " + h.dup.delete_if { |key, value| key == :openstack_api_key }.to_s }
+        logger.debug do
+          hidden = [:openstack_api_key, :openstack_application_credential_secret]
+          "OpenStack fog credentials: " + h.except(*hidden).to_s
+        end
         h
+      end
+    end
+
+    def credential_identity_changed?
+      return false unless persisted?
+
+      stored_attrs = attribute_in_database(:attrs) || {}
+      stored_mode = stored_attrs[:authentication_type].presence || PASSWORD_AUTHENTICATION
+      authentication_type != stored_mode ||
+        (application_credentials? && application_credential_id != stored_attrs[:application_credential_id])
+    end
+
+    def credential_secret_for_changed_identity
+      return unless credential_identity_changed?
+      return if @submitted_credential == [authentication_type, application_credentials? ? application_credential_id : nil]
+
+      if application_credentials?
+        errors.add(:application_credential_secret, _("must be supplied when the authentication type or Application Credential ID changes"))
+      else
+        errors.add(:password, _("must be supplied when the authentication type changes"))
       end
     end
 

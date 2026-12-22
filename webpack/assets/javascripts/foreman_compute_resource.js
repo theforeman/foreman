@@ -96,18 +96,30 @@ export function testConnection(item) {
 
   const password = $('input#compute_resource_password').val();
   const passwordDisabled = $('#compute_resource_password').prop('disabled');
+  const applicationCredentialSecret = $(
+    '#compute_resource_application_credential_secret'
+  ).val();
+  const applicationCredentialSecretDisabled = $(
+    '#compute_resource_application_credential_secret'
+  ).prop('disabled');
+
+  const isOpenstack = $('#compute_resource_authentication_type').length > 0;
+  const formData = $('form').serialize();
+  let replacedForm = false;
 
   $('.tab-error').removeClass('tab-error');
   $('#test_connection_indicator').show();
   $.ajax({
     type: 'put',
     url: $(item).attr('data-url'),
-    data: `${$('form').serialize()}&cr_id=${crId}`,
+    data: `${formData}&cr_id=${crId}`,
     success(result) {
+      if (isOpenstack && $('form').serialize() !== formData) return;
       const res = $(`<div>${result}</div>`);
 
       $('#compute_connection').html(res.find('#compute_connection'));
       $('#compute_connection').prepend(res.find('.alert'));
+      replacedForm = true;
       if (
         $('.alert-danger', result).length === 0 &&
         $('#compute_connection .has-error', result).length === 0
@@ -128,8 +140,13 @@ export function testConnection(item) {
     },
     complete(result) {
       // we need to restore the password field as it is not sent back from the server.
-      $('input#compute_resource_password').val(password);
-      $('#compute_resource_password').prop('disabled', passwordDisabled);
+      if (!isOpenstack || replacedForm) {
+        $('input#compute_resource_password').val(password);
+        $('#compute_resource_password').prop('disabled', passwordDisabled);
+        $('#compute_resource_application_credential_secret')
+          .val(applicationCredentialSecret)
+          .prop('disabled', applicationCredentialSecretDisabled);
+      }
       $('#test_connection_indicator').hide();
       // eslint-disable-next-line no-undef
       reloadOnAjaxComplete('#test_connection_indicator');
