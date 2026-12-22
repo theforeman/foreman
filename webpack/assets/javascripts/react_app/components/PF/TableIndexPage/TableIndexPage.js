@@ -71,7 +71,7 @@ A page component that displays a table with data fetched from the API. It provid
 @param {string} {idColumn} - Not needed when passing children. The column name to use for RowSelectTd to pass to its selectOne function
 @param {function} {rowKebabItems} - Not needed when passing children. A function that takes a single result object and returns an array of kebab items to be displayed in the last column
 @param {function} {updateSearchQuery} - Pass in the updateSearchQuery function returned from useBulkSelect.
-@param {function} {restrictedSearchQuery} - If included, normalize the search query to add this to all search queries to restrict search results without altering the search input value. Useful for limiting results to an initial selection.
+@param {function} {restrictedSearchQuery} - If included, maps the search query sent to the API and to updateSearchQuery to restrict results. The search input and the URL keep the query as typed. Useful for limiting results to an initial selection.
 @param {boolean} {updateParamsByUrl} - If true, update pagination props from URL params. Default is true.
 @param {string} {bookmarksPosition} - The position of the bookmarks dropdown. Default is 'left', which means the menu will take up space to its right.
 @param {React.ReactNode} {customEmptyState} - Optional custom empty state component to display when there are no results
@@ -122,9 +122,11 @@ const TableIndexPage = ({
   const urlParams = new URLSearchParams(historySearch);
   const urlParamsSearch = urlParams.get('search') || '';
   const search = updateParamsByUrl ? urlParamsSearch || getURIsearch() : '';
-  const defaultParams = {
-    search: (restrictedSearchQuery(search) ?? search) || '',
-  };
+  const defaultParams = { search: search || '' };
+  const toAPIParams = newParams => ({
+    ...newParams,
+    search: restrictedSearchQuery(newParams.search) ?? newParams.search,
+  });
   if (updateParamsByUrl) {
     const urlPage = urlParams.get('page');
     const urlPerPage = urlParams.get('per_page');
@@ -140,6 +142,7 @@ const TableIndexPage = ({
     apiUrl,
     apiOptions,
     defaultParams,
+    toAPIParams,
   });
 
   const {
@@ -177,6 +180,7 @@ const TableIndexPage = ({
     setAPIOptions,
     updateSearchQuery,
     pushToHistory: updateParamsByUrl,
+    toAPIParams,
   });
 
   const onPagination = newPagination => {
@@ -184,7 +188,7 @@ const TableIndexPage = ({
   };
 
   const onSearch = newSearch => {
-    if (newSearch !== apiSearchQuery) {
+    if (toAPIParams({ search: newSearch }).search !== apiSearchQuery) {
       setSearch({
         search: newSearch,
         page: 1,
@@ -245,7 +249,6 @@ const TableIndexPage = ({
               <SearchBar
                 data={searchProps}
                 initialQuery=""
-                restrictedSearchQuery={restrictedSearchQuery}
                 onSearch={onSearch}
                 bookmarksPosition={bookmarksPosition}
               />
@@ -325,7 +328,7 @@ const TableIndexPage = ({
             refreshData={() =>
               setAPIOptions({
                 ...apiOptions,
-                params: { search },
+                params: toAPIParams({ search }),
               })
             }
             columns={columns}
