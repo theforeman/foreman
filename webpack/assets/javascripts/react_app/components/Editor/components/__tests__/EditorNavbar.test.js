@@ -2,7 +2,10 @@ import React from 'react';
 import { screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import '@testing-library/jest-dom';
-import { flushPatternflyTimers, rtlHelpers } from '../../../../common/rtlTestHelpers';
+import {
+  flushPatternflyTimers,
+  rtlHelpers,
+} from '../../../../common/rtlTestHelpers';
 
 import EditorNavbar from '../EditorNavbar';
 import { editorOptions, showBooleans } from '../../Editor.fixtures';
@@ -34,7 +37,9 @@ describe('EditorNavbar', () => {
     // let PF6 Tabs/Popper zero-delay timers run before the test unmounts
     await flushPatternflyTimers();
 
-    expect(await screen.findByRole('tab', { name: 'Editor' })).toBeInTheDocument();
+    expect(
+      await screen.findByRole('tab', { name: 'Editor' })
+    ).toBeInTheDocument();
     expect(screen.getByRole('tab', { name: 'Changes' })).toBeInTheDocument();
     expect(screen.getByRole('tab', { name: 'Preview' })).toBeInTheDocument();
   });
@@ -48,6 +53,24 @@ describe('EditorNavbar', () => {
       'aria-disabled',
       'true'
     );
+  });
+
+  it('explains unavailable changes on keyboard focus without opening the tab', async () => {
+    const changeTab = jest.fn();
+    renderNavbar({ isDiff: false, changeTab });
+    await flushPatternflyTimers();
+
+    const editor = await screen.findByRole('tab', { name: 'Editor' });
+    const changes = screen.getByRole('tab', { name: 'Changes' });
+    editor.focus();
+    await userEvent.tab();
+    expect(changes).toHaveFocus();
+    expect(await screen.findByRole('tooltip')).toHaveTextContent(
+      'No changes to display'
+    );
+
+    await userEvent.keyboard('{Enter} ');
+    expect(changeTab).not.toHaveBeenCalled();
   });
 
   it('switches tabs on click', async () => {
