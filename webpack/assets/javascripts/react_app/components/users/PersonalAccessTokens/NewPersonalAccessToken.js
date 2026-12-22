@@ -6,6 +6,7 @@ import {
   AlertGroup,
   AlertActionCloseButton,
 } from '@patternfly/react-core';
+import { copyToClipboard } from '../../../common/clipboard';
 import { translate as __ } from '../../../common/I18n';
 import './personalAccessToken.scss';
 
@@ -20,6 +21,7 @@ const NewTokenInfo = ({ newPersonalAccessToken, onDismiss }) => (
           title={__('Your New Personal Access Token')}
         >
           <ClipboardCopy
+            onCopy={copyToClipboard}
             isReadOnly
             ouiaId="clipboard-copy-personal-access-token"
             hoverTip={__('Copy to clipboard')}
