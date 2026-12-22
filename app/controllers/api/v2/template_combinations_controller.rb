@@ -65,6 +65,11 @@ module Api
       def allowed_nested_id
         %w(hostgroup_id provisioning_template_id)
       end
+
+      def resource_scope(...)
+        super.joins(:provisioning_template)
+          .merge(ProvisioningTemplate.authorized("#{action_permission}_provisioning_templates"))
+      end
     end
   end
 end
