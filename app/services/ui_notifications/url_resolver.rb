@@ -42,7 +42,7 @@ module UINotifications
     def validate_link(link)
       path_method = link[:path_method]
       unless path_method.to_s =~ /_path$/
-        raise(Foreman::Exception, "Invalid path_method #{path_method}, must end with _path")
+        raise Foreman::Exception.new(N_('Invalid path_method %s, must end with _path'), path_method)
       end
     end
 

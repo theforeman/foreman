@@ -88,7 +88,7 @@ module ProxyAPI
 
     # Perform POST operation with the supplied payload on the supplied path
     def post(payload, path = "", headers = {})
-      logger.debug("POST request payload: #{payload}")
+      logger.debug { "POST request payload: #{payload}" }
       with_logger do
         telemetry_duration_histogram(:proxy_api_duration, :ms, method: 'post') do
           resource[path].post payload, headers
@@ -98,7 +98,7 @@ module ProxyAPI
 
     # Perform PUT operation with the supplied payload on the supplied path
     def put(payload, path = "")
-      logger.debug("PUT request payload: #{payload}")
+      logger.debug { "PUT request payload: #{payload}" }
       with_logger do
         telemetry_duration_histogram(:proxy_api_duration, :ms, method: 'put') do
           resource[path].put payload

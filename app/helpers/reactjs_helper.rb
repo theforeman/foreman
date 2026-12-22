@@ -46,7 +46,9 @@ module ReactjsHelper
     missing_plugins = plugin_names - available_plugins
     if missing_plugins.any?
       logger.error { "Failed to include webpack assets for plugins: #{missing_plugins}" }
-      raise ::Foreman::Exception.new("Failed to include webpack assets for plugins: #{missing_plugins}") if Rails.env.development?
+      if Rails.env.development?
+        raise ::Foreman::Exception.new(N_("Failed to include webpack assets for plugins: %s"), missing_plugins)
+      end
     end
     plugin_names & available_plugins
   end
