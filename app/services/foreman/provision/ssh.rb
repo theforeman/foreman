@@ -69,7 +69,7 @@ module Foreman
         if @options[:password].present?
           cmd.push({"SSHPASS" => @options[:password]}, "sshpass", "-e")
         end
-        cmd.push("ssh", *ssh_options(key_file), "#{@username}@#{@address}", remote_command)
+        cmd.push("ssh", *ssh_options(key_file), "--", "#{@username}@#{@address}", remote_command)
         cmd
       end
 
