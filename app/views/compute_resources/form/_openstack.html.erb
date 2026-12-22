@@ -1,17 +1,34 @@
-<%= text_f f, :url, :label => _("URL"), :size => "col-md-8", :help_block => _("Use /v2 or /v3 to force API version, e.g. http://openstack:5000/v2.0/tokens or http://openstack:5000/v3/auth/tokens"), :help_inline => documentation_button('5.2.6OpenStackNotes') %>
-<%= text_f f, :user %>
-<%= password_f f, :password, :unset => unset_password? %>
+<%= text_f f, :url, :label => _("URL"), :size => "col-md-8", :oninput => 'tfm.computeResource.openstack.clearTestedProject();', :help_block => _("Use /v2 or /v3 to force API version, e.g. http://openstack:5000/v2.0/tokens or http://openstack:5000/v3/auth/tokens"), :help_inline => documentation_button('5.2.6OpenStackNotes') %>
 
-<%= text_f f, :tenant, :label => _("Project (Tenant) name"), :help_block => _("Project name (v3) or Tenant name (v2). Can be retrieved via CLI or RC file.") %>
+<%= selectable_f f, :authentication_type,
+  [[_("Username and password"), Foreman::Model::Openstack::PASSWORD_AUTHENTICATION], [_("Application credentials"), Foreman::Model::Openstack::APPLICATION_CREDENTIAL_AUTHENTICATION]], {},
+  :label => _("Authentication type"),
+  :onchange => 'tfm.computeResource.openstack.authenticationTypeSelected(this);' %>
 
-<%= text_f f, :domain, :label => _("User domain"), :help_block => _("Can be retrieved via CLI or RC file, e.g. 'redhat.com'. Only for v3 authentication.") %>
+<div id="openstack_password_credentials" class="<%= 'hide' if f.object.application_credentials? %>">
+  <%= text_f f, :user, :disabled => f.object.application_credentials? %>
+  <%= password_f f, :password, :disabled => f.object.application_credentials?,
+    :placeholder => f.object.password_authentication? ? password_placeholder(f.object, :password) : '' %>
+  <%= text_f f, :tenant, :disabled => f.object.application_credentials?, :label => _("Project (Tenant) name"), :help_block => _("Project name (v3) or Tenant name (v2). Can be retrieved via CLI or RC file.") %>
+  <%= text_f f, :domain, :disabled => f.object.application_credentials?, :label => _("User domain"), :help_block => _("Can be retrieved via CLI or RC file, e.g. 'redhat.com'. Only for v3 authentication.") %>
+  <%= text_f f, :project_domain_name, :disabled => f.object.application_credentials?, :label => _("Project domain name"), :help_block => _("Can be retrieved via CLI or RC file. Can be left blank. Only for v3 authentication.") %>
+  <%= text_f f, :project_domain_id, :disabled => f.object.application_credentials?, :label => _("Project domain ID"), :help_block => _("Can be retrieved via CLI or RC file. Can be set to 'default'. Only for v3 authentication.") %>
+</div>
 
-<%= text_f f, :project_domain_name, :label => _("Project domain name"), :help_block => _("Can be retrieved via CLI or RC file. Can be left blank. Only for v3 authentication.") %>
-
-<%= text_f f, :project_domain_id, :label => _("Project domain ID"), :help_block => _("Can be retrieved via CLI or RC file. Can be set to 'default'. Only for v3 authentication.") %>
+<div id="openstack_application_credentials" class="<%= 'hide' unless f.object.application_credentials? %>">
+  <%= text_f f, :application_credential_id, :label => _("Application Credential ID"),
+    :disabled => !f.object.application_credentials?,
+    :oninput => 'tfm.computeResource.openstack.applicationCredentialIdChanged();',
+    :help_block => _("Application Credentials require Keystone v3 authentication.") %>
+  <%= password_f f, :application_credential_secret, :label => _("Application Credential Secret"),
+    :disabled => !f.object.application_credentials?, :fake_password => false,
+    :oninput => 'tfm.computeResource.openstack.clearTestedProject();',
+    :placeholder => f.object.application_credentials? ? password_placeholder(f.object, :password) : '' %>
+  <%= text_f f, :application_credential_project, :label => _("Project returned by Keystone"), :disabled => true, :readonly => true %>
+</div>
 
 <%= checkbox_f f, :allow_external_network, {:checked => f.object.allow_external_network, :label => _("Allow external network as main network")} %>
 
 <div class="col-md-offset-2">
-  <%= test_connection_button_f(f, (f.object.tenants rescue false)) %>
+  <%= test_connection_button_f(f, f.object.connection_test_success) %>
 </div>

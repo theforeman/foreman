@@ -33,11 +33,14 @@ module Api
           param :url, String, :desc => N_("URL for %{providers_requiring_url}")
           param :description, String
           param :user, String, :desc => N_("Username for EC2, VMware, OpenStack. Access Key for EC2.")
-          param :password, String, :desc => N_("Password for EC2, VMware, OpenStack. Secret key for EC2")
+          param :password, String, :desc => N_("Password for VMware and OpenStack password authentication. Secret key for EC2")
           param :datacenter, String, :desc => N_("for VMware Datacenter")
           param :region, String, :desc => N_("for AzureRm eg. 'eastus' and for EC2 only. Use '%s' for EC2 GovCloud region") % Foreman::Model::EC2::GOV_CLOUD_REGION
           param :tenant, String, :desc => N_("for OpenStack and AzureRm only")
           param :domain, String, :desc => N_("for OpenStack (v3) only")
+          param :authentication_type, %w(password application_credentials), :desc => N_("Authentication type for OpenStack")
+          param :application_credential_id, String, :desc => N_("Application Credential ID for OpenStack")
+          param :application_credential_secret, String, :desc => N_("Secret for OpenStack Application Credential authentication; required when switching to this authentication type or changing the credential ID")
           param :project_domain_name, String, :desc => N_("for OpenStack (v3) only")
           param :project_domain_id, String, :desc => N_("for OpenStack (v3) only")
           param :server, String, :desc => N_("for VMware")

@@ -127,7 +127,11 @@ class ComputeResourcesController < ApplicationController
     # cr_id is posted from AJAX function. cr_id is nil if new
     if params[:cr_id].present?
       @compute_resource = ComputeResource.authorized(:edit_compute_resources).find(params[:cr_id])
-      @compute_resource.attributes = compute_resource_params.reject { |k, v| k == :password && v.blank? }
+      attributes = compute_resource_params
+      unless @compute_resource.is_a?(Foreman::Model::Openstack)
+        attributes = attributes.reject { |k, v| k.to_sym == :password && v.blank? }
+      end
+      @compute_resource.attributes = attributes
     else
       @compute_resource = ComputeResource.new_provider(compute_resource_params)
     end

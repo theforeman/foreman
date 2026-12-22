@@ -21,24 +21,25 @@ module FormHelper
   def password_f(f, attr, options = {})
     unset_button = options.delete(:unset)
     value = f.object[attr] if options.delete(:keep_value)
-    password_field_tag(:fakepassword, value, :style => 'display: none', :autocomplete => 'new-password-fake') +
-        field(f, attr, options) do
-          options[:autocomplete]   ||= 'new-password'
-          options[:placeholder]    ||= password_placeholder(f.object, attr)
-          options[:disabled] = true if unset_button
-          options[:value] = value if value.present?
-          addClass options, 'form-control'
-          pass = f.password_field(attr, options) +
-              '<span class="glyphicon glyphicon-warning-sign input-addon"
-             title="'.html_safe + _('Caps lock ON') +
-              '" style="display:none"></span>'.html_safe
-          if unset_button
-            button = link_to_function(icon_text("edit", "", :kind => "pficon"), 'toggle_input_group(this)', {:id => 'disable-pass-btn', :class => 'btn btn-default', :title => _("Change the password")})
-            input_group(pass, input_group_btn(button))
-          else
-            pass
-          end
-        end
+    fake_password = options.delete(:fake_password) != false
+    fake_field = fake_password ? password_field_tag(:fakepassword, value, :style => 'display: none', :autocomplete => 'new-password-fake') : ''.html_safe
+    fake_field + field(f, attr, options) do
+      options[:autocomplete]   ||= 'new-password'
+      options[:placeholder]    ||= password_placeholder(f.object, attr)
+      options[:disabled] = true if unset_button
+      options[:value] = value if value.present?
+      addClass options, 'form-control'
+      pass = f.password_field(attr, options) +
+          '<span class="glyphicon glyphicon-warning-sign input-addon"
+         title="'.html_safe + _('Caps lock ON') +
+          '" style="display:none"></span>'.html_safe
+      if unset_button
+        button = link_to_function(icon_text("edit", "", :kind => "pficon"), 'toggle_input_group(this)', {:id => 'disable-pass-btn', :class => 'btn btn-default', :title => _("Change the password")})
+        input_group(pass, input_group_btn(button))
+      else
+        pass
+      end
+    end
   end
 
   def checkbox_f(f, attr, options = {}, checked_value = "1", unchecked_value = "0")
