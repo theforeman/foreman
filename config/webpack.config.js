@@ -30,10 +30,19 @@ const installedVersion = dep => {
     ? JSON.parse(fs.readFileSync(depPackageJson, 'utf8')).version
     : undefined;
 };
+// Must stay eager when anything imported eagerly needs it synchronously.
+const nonEagerShared = new Set([
+  '@novnc/novnc',
+  '@spice-project/spice-html5',
+  'react-password-strength',
+  'ace-builds',
+  'react-ace',
+]);
 const shared = isPlugin => {
   const sharedArr = Object.keys(allDependencies).map(dep => ({
     [dep]: {
-      eager: !isPlugin, // core should load all dependencies eagerly so they will be available for plugins
+      // core loads dependencies eagerly unless they are only needed on demand
+      eager: !isPlugin && !nonEagerShared.has(dep),
       singleton: true,
       requiredVersion: allDependencies[dep],
       version: installedVersion(dep),
@@ -134,7 +143,8 @@ const commonConfig = function(buildName = 'core', tsConfig = 'tsconfig.json') {
     config.devtool = 'source-map';
     config.optimization = {
       moduleIds: 'named',
-      splitChunks: false,
+      // Async only, so the initial payload stays unchanged.
+      splitChunks: { chunks: 'async' },
     };
   } else {
     config.devtool = 'eval-cheap-module-source-map';
@@ -318,6 +328,7 @@ const coreConfig = function() {
       type: 'var',
     },
     filename: chunkFilename,
+    chunkFilename,
   };
   var plugins = config.plugins;
 

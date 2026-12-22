@@ -25,7 +25,7 @@ import {
   selectSlotMetadata,
 } from '../common/Slot/SlotSelectors';
 
-import ActionsBar from './ActionsBar';
+import ActionsBar from './ActionsBar/ActionsBar';
 import { registerCoreTabs } from './Tabs';
 import {
   HOST_DETAILS_API_OPTIONS,
