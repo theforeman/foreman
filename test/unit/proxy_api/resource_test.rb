@@ -36,4 +36,15 @@ class ProxyApiResourceTest < ActiveSupport::TestCase
     logger.expects(:debug).with('test')
     ProxyAPI::RestClientLogger.new(logger) << "test\n"
   end
+
+  test 'delete appends encoded query parameters to the request path' do
+    api = ProxyAPI::Resource.new(url: 'http://proxy.example.com')
+    request = mock('delete request')
+    response = mock('response')
+    api.stubs(:resource).returns(request)
+    request.expects(:[]).with('universe_boot_files?targetos=debian&release=12&foreman_id=123').returns(request)
+    request.expects(:delete).returns(response)
+
+    assert_same response, api.send(:delete, 'universe_boot_files', query: { targetos: 'debian', release: '12', foreman_id: 123 })
+  end
 end

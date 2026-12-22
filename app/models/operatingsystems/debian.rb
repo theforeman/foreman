@@ -2,14 +2,14 @@ class Debian < Operatingsystem
   PXEFILES = {:kernel => "linux", :initrd => "initrd.gz"}
 
   def bootloader_universe_boot_files(architecture)
-    return nil unless architecture.name == 'x86_64' && bootloader_universe_supported?
+    return nil unless Operatingsystem::UNIVERSE_ARCHITECTURES.include?(architecture.name) && bootloader_universe_supported?
 
     directory = bootloader_universe_directory(architecture)
     { kernel: "#{directory}/linux", initrd: "#{directory}/initrd.gz" }
   end
 
   def bootloader_source_architecture(architecture)
-    architecture.name == 'x86_64' ? 'amd64' : architecture.name
+    { 'x86_64' => 'amd64', 'aarch64' => 'arm64' }.fetch(architecture.name, architecture.name)
   end
 
   def bootloader_universe_archive_types
@@ -19,16 +19,18 @@ class Debian < Operatingsystem
   end
 
   def bootloader_universe_requests(source_prefix:, architecture:)
-    return [] unless architecture.name == 'x86_64' && bootloader_universe_supported?
+    return [] unless Operatingsystem::UNIVERSE_ARCHITECTURES.include?(architecture.name) && bootloader_universe_supported?
 
     directory = bootloader_universe_directory(architecture)
     boot_files = bootloader_universe_boot_files(architecture)
-    grub = "#{directory}/grubx64.efi"
+    source_architecture = bootloader_source_architecture(architecture)
+    efi_suffix = architecture.bootfilename_efi
+    grub = "#{directory}/grub#{efi_suffix}.efi"
 
     if guess_os == 'ubuntu'
-      ubuntu_bootloader_requests(source_prefix, directory, grub, boot_files)
+      ubuntu_bootloader_requests(source_prefix, directory, grub, boot_files, source_architecture, efi_suffix)
     else
-      debian_bootloader_requests(source_prefix, directory, grub, boot_files)
+      debian_bootloader_requests(source_prefix, directory, grub, boot_files, source_architecture, efi_suffix)
     end
   end
 
@@ -110,19 +112,19 @@ class Debian < Operatingsystem
 
   private
 
-  def debian_bootloader_requests(source_prefix, directory, grub, boot_files)
-    shim = "#{directory}/shimx64.efi"
-    archive = "dists/#{release_name}/main/installer-amd64/current/images/netboot/netboot.tar.gz"
+  def debian_bootloader_requests(source_prefix, directory, grub, boot_files, source_architecture, efi_suffix)
+    shim = "#{directory}/shim#{efi_suffix}.efi"
+    archive = "dists/#{release_name}/main/installer-#{source_architecture}/current/images/netboot/netboot.tar.gz"
     [{
       extract: {
         source: bootloader_source_url(source_prefix, archive),
         destination: "#{directory}/netboot.tar.gz",
         type: 'tgz',
         files: {
-          boot_files[:kernel] => 'debian-installer/amd64/linux',
-          boot_files[:initrd] => 'debian-installer/amd64/initrd.gz',
-          grub => 'debian-installer/amd64/grubx64.efi',
-          shim => 'debian-installer/amd64/bootnetx64.efi',
+          boot_files[:kernel] => "debian-installer/#{source_architecture}/linux",
+          boot_files[:initrd] => "debian-installer/#{source_architecture}/initrd.gz",
+          grub => "debian-installer/#{source_architecture}/grub#{efi_suffix}.efi",
+          shim => "debian-installer/#{source_architecture}/bootnet#{efi_suffix}.efi",
         },
         symlinks: {
           "#{directory}/boot.efi" => grub,
@@ -132,19 +134,19 @@ class Debian < Operatingsystem
     }]
   end
 
-  def ubuntu_bootloader_requests(source_prefix, directory, grub, boot_files)
-    shim = "#{directory}/shimx64.efi"
+  def ubuntu_bootloader_requests(source_prefix, directory, grub, boot_files, source_architecture, efi_suffix)
+    shim = "#{directory}/shim#{efi_suffix}.efi"
     [{
       extract: {
         # Ubuntu netboot tarballs are available starting with 25.10.
-        source: bootloader_source_url(source_prefix, "#{release}/ubuntu-#{release}-netboot-amd64.tar.gz"),
+        source: bootloader_source_url(source_prefix, "ubuntu-#{release}-netboot-#{source_architecture}.tar.gz"),
         destination: "#{directory}/netboot.tar.gz",
         type: 'tgz',
         files: {
-          boot_files[:kernel] => 'amd64/linux',
-          boot_files[:initrd] => 'amd64/initrd',
-          grub => 'amd64/grubx64.efi',
-          shim => 'amd64/bootx64.efi',
+          boot_files[:kernel] => "#{source_architecture}/linux",
+          boot_files[:initrd] => "#{source_architecture}/initrd",
+          grub => "#{source_architecture}/grub#{efi_suffix}.efi",
+          shim => "#{source_architecture}/boot#{efi_suffix}.efi",
         },
         symlinks: {
           "#{directory}/boot.efi" => grub,
@@ -152,7 +154,7 @@ class Debian < Operatingsystem
         },
       },
     }, {
-      source: bootloader_source_url(source_prefix, "#{release}/ubuntu-#{release}-live-server-amd64.iso"),
+      source: bootloader_source_url(source_prefix, "ubuntu-#{release}-live-server-#{source_architecture}.iso"),
       destination: "#{directory}/boot.iso",
     }]
   end

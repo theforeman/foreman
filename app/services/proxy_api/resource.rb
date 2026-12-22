@@ -107,10 +107,25 @@ module ProxyAPI
     end
 
     # Perform DELETE operation on the supplied path
-    def delete(path)
+    def delete(path, payload = {})
+      query = payload.delete(:query)
+      perform_delete(path, query)
+    end
+
+    def delete_without_parsing(path, query: nil)
+      perform_delete(path, query)
+    end
+
+    def perform_delete(path, query)
+      final_uri = path || ""
+      if query
+        raise SyntaxError, 'path must be specified if the query does' unless path
+        query = URI.encode_www_form(query) unless query.is_a?(String)
+        final_uri += "?#{query}"
+      end
       with_logger do
         telemetry_duration_histogram(:proxy_api_duration, :ms, method: 'delete') do
-          resource[path].delete
+          resource[final_uri].delete
         end
       end
     end

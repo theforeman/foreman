@@ -55,6 +55,7 @@ class Foreman::BootloaderUniverse::HostBootFilesTest < ActiveSupport::TestCase
   test 'uses the Ubuntu netboot archive rather than its separate ISO' do
     @os = Debian.new(name: 'Ubuntu', major: '26', minor: '04', release_name: 'resolute')
     @host.stubs(:operatingsystem).returns(@os)
+    @provider.stubs(:boot_file_source_uri).returns('https://mirror.example.test/centos/10/26.04')
     plan = Foreman::BootloaderUniverse::HostBootFiles.new(@host).call
 
     assert_equal 'bootloader-universe/pxegrub2/ubuntu/26.04/x86_64/netboot.tar.gz', plan[:archive]
@@ -65,6 +66,7 @@ class Foreman::BootloaderUniverse::HostBootFilesTest < ActiveSupport::TestCase
   test 'plans boot files outside build mode without querying proxy readiness' do
     @os = Debian.new(name: 'Ubuntu', major: '26', minor: '04', release_name: 'resolute')
     @host.stubs(:operatingsystem).returns(@os)
+    @provider.stubs(:boot_file_source_uri).returns('https://mirror.example.test/centos/10/26.04')
     @host.stubs(:build?).returns(false)
     ProxyAPI::TFTP.expects(:new).never
 
@@ -77,6 +79,7 @@ class Foreman::BootloaderUniverse::HostBootFilesTest < ActiveSupport::TestCase
   test 'uses the synced Ubuntu ISO when HTTPBoot serves it' do
     @os = Debian.new(name: 'Ubuntu', major: '26', minor: '04', release_name: 'resolute')
     @host.stubs(:operatingsystem).returns(@os)
+    @provider.stubs(:boot_file_source_uri).returns('https://mirror.example.test/centos/10/26.04')
     @subnet.stubs(:httpboot).returns(@proxy)
     @proxy.stubs(httpboot_http_port: 8000, httpboot_https_port: nil, hostname: 'proxy.example.test')
     url = 'http://proxy.example.test:8000/httpboot/bootloader-universe/pxegrub2/ubuntu/26.04/x86_64/boot.iso'
@@ -90,6 +93,7 @@ class Foreman::BootloaderUniverse::HostBootFilesTest < ActiveSupport::TestCase
   test 'keeps the source ISO URL when HTTPBoot does not serve the synced file' do
     @os = Debian.new(name: 'Ubuntu', major: '26', minor: '04', release_name: 'resolute')
     @host.stubs(:operatingsystem).returns(@os)
+    @provider.stubs(:boot_file_source_uri).returns('https://mirror.example.test/centos/10/26.04')
     @subnet.stubs(:httpboot).returns(@proxy)
     @proxy.stubs(httpboot_http_port: 8000, httpboot_https_port: nil, hostname: 'proxy.example.test')
     ProxyAPI::TFTP.any_instance.expects(:httpboot_file_ready?).returns(false)
@@ -102,6 +106,7 @@ class Foreman::BootloaderUniverse::HostBootFilesTest < ActiveSupport::TestCase
   test 'uses an HTTPBoot-only proxy when its ISO is already present' do
     @os = Debian.new(name: 'Ubuntu', major: '26', minor: '04', release_name: 'resolute')
     @host.stubs(:operatingsystem).returns(@os)
+    @provider.stubs(:boot_file_source_uri).returns('https://mirror.example.test/centos/10/26.04')
     httpboot_proxy = mock('HTTPBoot proxy')
     httpboot_proxy.stubs(url: 'https://httpboot.example.test', hostname: 'httpboot.example.test',
       httpboot_http_port: nil, httpboot_https_port: 8443)

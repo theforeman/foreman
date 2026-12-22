@@ -18,8 +18,9 @@ class Medium < ApplicationRecord
   # We need to include $ in this as $arch, $release, can be in this string
   VALID_NFS_PATH = /\A([-\w\d.]+):(\/[\w\d\/$.]+)\Z/
   validates :name, :uniqueness => true, :presence => true
-  validates :path, :uniqueness => true, :presence => true,
+  validates :path, :presence => true,
     :url_schema => ['http', 'https', 'ftp', 'nfs']
+  validates :path, :uniqueness => { :scope => :boot_path }
   validates :boot_path, :url_schema => ['http', 'https', 'ftp'], :allow_blank => true
   validate :boot_path_is_prefix
   validates :media_path, :config_path, :image_path, :allow_blank => true,

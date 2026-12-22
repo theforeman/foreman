@@ -75,6 +75,12 @@ class SeedsTest < ActiveSupport::TestCase
     end
   end
 
+  test 'seeds the aarch64 architecture' do
+    seed('060-architectures.rb')
+
+    assert Architecture.unscoped.exists?(:name => 'aarch64')
+  end
+
   test 'populates hidden admin users' do
     assert_difference 'User.unscoped.where(:login => [User::ANONYMOUS_ADMIN, User::ANONYMOUS_API_ADMIN]).count', 2 do
       seed('030-auth_sources.rb', '035-admin.rb')

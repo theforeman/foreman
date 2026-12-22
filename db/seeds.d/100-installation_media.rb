@@ -44,7 +44,13 @@ Medium.without_auditing do
       :name => "Ubuntu mirror",
       :os_family => "Debian",
       :path => "http://archive.ubuntu.com/ubuntu",
-      :boot_path => "https://releases.ubuntu.com",
+      :boot_path => "https://releases.ubuntu.com/$version",
+    },
+    {
+      :name => "Ubuntu cdimage mirror",
+      :os_family => "Debian",
+      :path => "http://archive.ubuntu.com/ubuntu",
+      :boot_path => "https://cdimage.ubuntu.com/releases/$version/release",
     },
     {
       :name => "RancherOS mirror",
@@ -82,7 +88,7 @@ Medium.without_auditing do
       :path => "http://mirror.openshift.com",
     },
   ].each do |input|
-    next if Medium.unscoped.where(['name = ? OR path = ?', input[:name], input[:path]]).any?
+    next if Medium.unscoped.exists?(:name => input[:name]) || Medium.unscoped.exists?(:path => input[:path], :boot_path => input[:boot_path])
     next if SeedHelper.audit_modified? Medium, input[:name]
     m = Medium.create input
     m.organizations = organizations

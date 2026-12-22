@@ -2,7 +2,7 @@ class Redhat < Operatingsystem
   PXEFILES = {:kernel => "vmlinuz", :initrd => "initrd.img"}
 
   def bootloader_universe_boot_files(architecture)
-    return nil unless architecture.name == 'x86_64'
+    return nil unless Operatingsystem::UNIVERSE_ARCHITECTURES.include?(architecture.name)
 
     directory = bootloader_universe_directory(architecture)
     { kernel: "#{directory}/vmlinuz", initrd: "#{directory}/initrd.img" }
@@ -17,20 +17,21 @@ class Redhat < Operatingsystem
   end
 
   def bootloader_universe_requests(source_prefix:, architecture:)
-    return [] unless architecture.name == 'x86_64'
+    return [] unless Operatingsystem::UNIVERSE_ARCHITECTURES.include?(architecture.name)
 
     directory = bootloader_universe_directory(architecture)
     boot_files = bootloader_universe_boot_files(architecture)
-    grub = "#{directory}/grubx64.efi"
-    shim = "#{directory}/shimx64.efi"
+    efi_suffix = architecture.bootfilename_efi
+    grub = "#{directory}/grub#{efi_suffix}.efi"
+    shim = "#{directory}/shim#{efi_suffix}.efi"
     [{
       extract: {
         source: bootloader_source_url(source_prefix, 'images/boot.iso'),
         destination: "#{directory}/boot.iso",
         type: 'iso',
         files: {
-          grub => 'EFI/BOOT/grubx64.efi',
-          shim => 'EFI/BOOT/BOOTX64.EFI',
+          grub => "EFI/BOOT/grub#{efi_suffix}.efi",
+          shim => "EFI/BOOT/BOOT#{efi_suffix.upcase}.EFI",
           boot_files[:kernel] => 'images/pxeboot/vmlinuz',
           boot_files[:initrd] => 'images/pxeboot/initrd.img',
         },

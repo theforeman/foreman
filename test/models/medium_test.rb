@@ -60,12 +60,16 @@ class MediumTest < ActiveSupport::TestCase
       refute_valid @medium
     end
 
-    test 'must be unique' do
+    test 'must be unique for the same boot path' do
       @medium.path = 'http://www.google.com'
+      @medium.boot_path = 'https://releases.example.test'
       assert @medium.save!
 
-      other_medium = FactoryBot.build(:medium, :path => @medium.path)
+      other_medium = FactoryBot.build(:medium, :path => @medium.path, :boot_path => @medium.boot_path)
       refute_valid other_medium
+
+      other_boot_medium = FactoryBot.build(:medium, :path => @medium.path, :boot_path => 'https://cdimage.example.test/releases/$version/release')
+      assert_valid other_boot_medium
     end
   end
 

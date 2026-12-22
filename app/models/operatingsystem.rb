@@ -44,6 +44,7 @@ class Operatingsystem < ApplicationRecord
   before_validation :set_family
 
   after_create :assign_init_config_template
+  after_destroy_commit :enqueue_bootloader_universe_cleanup
 
   default_scope -> { order(:title) }
 
@@ -77,6 +78,8 @@ class Operatingsystem < ApplicationRecord
                'VRP'       => %r{VRP}i,
                'NXOS'      => %r{NX-OS}i,
                'Xenserver' => %r{XenServer}i }
+
+  UNIVERSE_ARCHITECTURES = %w[x86_64 aarch64].freeze
 
   graphql_type '::Types::Operatingsystem'
 
@@ -385,6 +388,14 @@ class Operatingsystem < ApplicationRecord
   end
 
   private
+
+  def enqueue_bootloader_universe_cleanup
+    BootloaderUniverseCleanupJob.perform_later(targetos: name.downcase, release: release, foreman_id: id)
+  rescue StandardError => e
+    Foreman::Logging.with_fields(operatingsystem_id: id) do
+      Foreman::Logging.exception('Failed to enqueue bootloader universe cleanup', e)
+    end
+  end
 
   def set_family
     self.family ||= deduce_family
