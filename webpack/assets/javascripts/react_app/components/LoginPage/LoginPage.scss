@@ -15,6 +15,10 @@ $background_image: url('../LoginPage/background.svg');
     color: var(--pf-t--color--white);
     }
   }
+
+  .external-login-form + .external-login-form {
+    margin-top: 0.5rem;
+  }
 }
 
 #login-page .pf-v6-c-login__footer p {
