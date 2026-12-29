@@ -63,4 +63,23 @@ class CsvExporterTest < ActiveSupport::TestCase
       CsvExporter.export(Host::Managed, [:id, :name], ['Not Enough Headers!'])
     end
   end
+
+  test 'exports time attributes in the timezone captured at export time' do
+    model = Model.create!(:name => 'csv-tz-test')
+    # 08:00 UTC -> 16:00 in Asia/Taipei (+08:00)
+    model.update_column(:created_at, Time.utc(2020, 1, 1, 8, 0, 0))
+    columns = [CsvExporter::ExportDefinition.new('created_at')]
+
+    # Capture the enumerator while the request zone is Asia/Taipei...
+    enumerator = Time.use_zone('Asia/Taipei') do
+      CsvExporter.export(Model.where(:id => model.id), columns, ['Created'])
+    end
+
+    # ...but consume it later under a different (server default) zone, mimicking
+    # the streaming response thread. The exported value must still be in Taipei.
+    lines = Time.use_zone('UTC') { enumerator.to_a }
+
+    assert_includes lines.last, '16:00:00'
+    assert_includes lines.last, '+0800'
+  end
 end
