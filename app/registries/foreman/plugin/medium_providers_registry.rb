@@ -12,10 +12,10 @@ module Foreman
         @providers = []
       end
 
-      # Register a new medium_uri provider.
+      # Register a new medium_uri provider. A provider that is already registered keeps its position.
       def register(provider)
         provider = provider.to_s
-        @providers.unshift(provider)
+        @providers.unshift(provider) unless @providers.include?(provider)
         provider
       end
 
@@ -34,7 +34,7 @@ module Foreman
             'Found more than one provider for %{entity}. Found: %{found}. Valid providers: %{providers}' %
               {
                 entity: entity,
-                providers: providers.map { |provider| provider.class.name },
+                providers: providers,
                 found: valid_providers.map { |provider| provider.class.name },
               })
         end

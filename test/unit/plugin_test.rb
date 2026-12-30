@@ -664,7 +664,7 @@ class PluginTest < ActiveSupport::TestCase
 
   describe 'Report scanner' do
     subject { Foreman::Plugin.register('test') {} }
-    let(:report_scanner) { stub_everything('Object') }
+    let(:report_scanner) { ReportScanner::PuppetReportScanner }
 
     describe '.register_report_scanner' do
       it 'adds a class to report_scanner' do
