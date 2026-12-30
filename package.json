@@ -9,7 +9,7 @@
     "npm": ">=8.0.0"
   },
   "scripts": {
-    "lint": "eslint ./webpack ./script",
+    "lint": "DISABLE_V8_COMPILE_CACHE=1 eslint ./webpack ./script",
     "prelint": "node ./script/lint/link-eslint-plugin.js",
     "foreman-js:link": "./script/npm_link_foreman_js.sh",
     "postlint": "./script/npm_lint_plugins.js",

@@ -12,6 +12,9 @@ var { filterPluginDirectories } = require('./plugin_webpack_directories');
 var { allPluginDirs, skippedDirsKeys, dirsKeys } = filterPluginDirectories();
 var passedArgs = process.argv.slice(2);
 
+// ESLint 6's compile cache can't load dependencies that ship ES modules
+process.env.DISABLE_V8_COMPILE_CACHE = '1';
+
 function pluginDefinesLint(pluginPath) {
   var packageData = JSON.parse(fs.readFileSync(`${pluginPath}/package.json`));
 
